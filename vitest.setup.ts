@@ -49,3 +49,11 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
     }),
   });
 }
+
+// jsdom exposes WebkitAnimation but not AnimationEvent, which makes React listen for webkitAnimationEnd instead of animationend.
+if (typeof window !== 'undefined' && !('AnimationEvent' in window)) {
+  Object.defineProperty(window, 'AnimationEvent', {
+    writable: true,
+    value: class AnimationEvent extends Event {},
+  });
+}
