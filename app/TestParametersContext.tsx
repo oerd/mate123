@@ -51,6 +51,7 @@ interface TestParametersContextType {
   testParameters: TestParameters;
   setTestParameters: (params: TestParameters) => void;
   loadedFromUrl: boolean;
+  saveFailed: boolean;
 }
 
 export const defaultTestParameters: TestParameters = {
@@ -99,6 +100,7 @@ export function TestParametersProvider({ children }: Readonly<{ children: ReactN
   const [initial] = useState(getInitialTestParameters);
   const [testParameters, setTestParametersState] = useState<TestParameters>(initial.params);
   const [loadedFromUrl, setLoadedFromUrl] = useState<boolean>(initial.fromUrl);
+  const [saveFailed, setSaveFailed] = useState<boolean>(false);
 
   useEffect(() => {
     if (initial.fromUrl) {
@@ -109,15 +111,20 @@ export function TestParametersProvider({ children }: Readonly<{ children: ReactN
   const setTestParameters = useCallback((newParams: TestParameters) => {
     setTestParametersState(newParams);
     setLoadedFromUrl(false); // Reset the flag when user manually saves settings
-    // Save to localStorage for persistence
-    localStorage.setItem('math-practice:testParameters', JSON.stringify(newParams));
+    try {
+      localStorage.setItem('math-practice:testParameters', JSON.stringify(newParams));
+      setSaveFailed(false);
+    } catch {
+      setSaveFailed(true);
+    }
   }, []);
 
   const contextValue = useMemo(() => ({
     testParameters,
     setTestParameters,
-    loadedFromUrl
-  }), [testParameters, setTestParameters, loadedFromUrl]);
+    loadedFromUrl,
+    saveFailed
+  }), [testParameters, setTestParameters, loadedFromUrl, saveFailed]);
 
   return (
     <TestParametersContext.Provider value={contextValue}>

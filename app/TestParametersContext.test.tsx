@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { TestParametersProvider, useTestParameters } from './TestParametersContext';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // We use the real JSDOM environment, so no manual mocks of localStorage or window.location.
 // However, JSDOM's window.location.href/search are read-only-ish or hard to change via assignment in some setups,
@@ -107,5 +107,30 @@ describe('TestParametersContext', () => {
     expect(result.current.testParameters.roundingAnswers).toBe(2);
     expect(result.current.testParameters.roundingNumberLine).toBe(false);
     expect(result.current.testParameters.comparisonModes).toEqual(['numbers']);
+  });
+
+  it('keeps the new parameters and reports saveFailed when localStorage rejects the write', () => {
+    const { result } = renderHook(() => useTestParameters(), {
+      wrapper: TestParametersProvider,
+    });
+    expect(result.current.saveFailed).toBe(false);
+
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    act(() => {
+      result.current.setTestParameters({ ...result.current.testParameters, numberOfResults: 8 });
+    });
+
+    expect(result.current.testParameters.numberOfResults).toBe(8);
+    expect(result.current.saveFailed).toBe(true);
+    setItem.mockRestore();
+
+    act(() => {
+      result.current.setTestParameters({ ...result.current.testParameters, numberOfResults: 4 });
+    });
+
+    expect(result.current.saveFailed).toBe(false);
+    expect(JSON.parse(window.localStorage.getItem('math-practice:testParameters')!).numberOfResults).toBe(4);
   });
 });

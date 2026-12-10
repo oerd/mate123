@@ -80,7 +80,7 @@ const themeIcons: Record<ThemeMode, React.FC> = {
 export default function Settings() {
   const { language, setLanguage } = useLanguage();
   const { themeMode, setThemeMode } = useTheme();
-  const { testParameters, setTestParameters, loadedFromUrl } = useTestParameters();
+  const { testParameters, setTestParameters, loadedFromUrl, saveFailed } = useTestParameters();
   const t = translations[language];
   const [tooltip, setTooltip] = useState<string | null>(null);
 
@@ -97,9 +97,10 @@ export default function Settings() {
   const [comparisonModes, setComparisonModes] = useState<ComparisonMode[]>(testParameters.comparisonModes);
   const [shareTooltip, setShareTooltip] = useState<boolean>(false);
   const [shareResult, setShareResult] = useState<{ query: string; method: 'share' | 'copy' } | null>(null);
-  const [failedQuery, setFailedQuery] = useState<string | null>(null);
+  const [syncedParameters, setSyncedParameters] = useState<TestParameters>(testParameters);
 
-  useEffect(() => {
+  if (syncedParameters !== testParameters) {
+    setSyncedParameters(testParameters);
     setFirstOperandMin(testParameters.firstOperandMin);
     setFirstOperandMax(testParameters.firstOperandMax);
     setSecondOperandMin(testParameters.secondOperandMin);
@@ -111,7 +112,7 @@ export default function Settings() {
     setRoundingAnswers(testParameters.roundingAnswers);
     setRoundingNumberLine(testParameters.roundingNumberLine);
     setComparisonModes(testParameters.comparisonModes);
-  }, [testParameters]);
+  }
 
   const handleOperationToggle = (operation: Operation) => {
     if (selectedOperations.includes(operation)) {
@@ -159,18 +160,12 @@ export default function Settings() {
 
   const currentQuery = useMemo(() => serializeSettings(currentSettings), [currentSettings]);
   const storedQuery = useMemo(() => serializeSettings(testParameters), [testParameters]);
-  const saveStatus: ActionStatus = failedQuery === currentQuery ? 'error' : storedQuery === currentQuery ? 'success' : 'idle';
+  const saveStatus: ActionStatus = storedQuery !== currentQuery ? 'idle' : saveFailed ? 'error' : 'success';
   const shareStatus: ActionStatus = shareResult?.query === currentQuery ? 'success' : 'idle';
 
   useEffect(() => {
-    if (currentQuery === storedQuery || currentQuery === failedQuery) return;
-    try {
-      setTestParameters(currentSettings);
-      setFailedQuery(null);
-    } catch {
-      setFailedQuery(currentQuery);
-    }
-  }, [currentQuery, storedQuery, failedQuery, currentSettings, setTestParameters]);
+    if (currentQuery !== storedQuery) setTestParameters(currentSettings);
+  }, [currentQuery, storedQuery, currentSettings, setTestParameters]);
 
   const fallbackCopy = (text: string, query: string) => {
     const textarea = document.createElement('textarea');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useLanguage } from './LanguageContext';
 import { useTestParameters, Operation } from './TestParametersContext';
@@ -20,6 +20,8 @@ const WRONG_SHAKE_MS = 800;
 const SET_SIZE = 10;
 
 const CONFETTI_COLORS = ['#FFDE00', '#38BDF8', '#F472B6', '#4ADE80', '#FB923C'];
+
+const subscribeToNothing = () => () => {};
 
 const fill = (template: string, values: Record<string, number>) =>
   Object.entries(values).reduce((text, [key, value]) => text.replace(`{${key}}`, String(value)), template);
@@ -42,11 +44,7 @@ export default function Home() {
   const [solved, setSolved] = useState<number>(0);
   const [streak, setStreak] = useState<number>(0);
   const [isSetDone, setIsSetDone] = useState<boolean>(false);
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const isMounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
 
   const activeOperation = testParameters.operations.includes(operation)
     ? operation
