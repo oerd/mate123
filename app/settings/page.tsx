@@ -9,7 +9,6 @@ import {
   numberOfResultsOptions,
   RoundingNearest,
   roundingNearestOptions,
-  RoundingAnswers,
   roundingAnswersOptions,
   ComparisonMode,
   comparisonModeOptions,
@@ -98,18 +97,7 @@ export default function Settings() {
   const t = translations[language];
   const [tooltip, setTooltip] = useState<string | null>(null);
 
-  const [firstOperandMin, setFirstOperandMin] = useState<number>(testParameters.firstOperandMin);
-  const [firstOperandMax, setFirstOperandMax] = useState<number>(testParameters.firstOperandMax);
-  const [secondOperandMin, setSecondOperandMin] = useState<number>(testParameters.secondOperandMin);
-  const [secondOperandMax, setSecondOperandMax] = useState<number>(testParameters.secondOperandMax);
-  const [selectedOperations, setSelectedOperations] = useState<Operation[]>(testParameters.operations);
-  const [resultMax, setResultMax] = useState<number | null>(testParameters.resultMax);
-  const [numberOfResults, setNumberOfResults] = useState<number>(testParameters.numberOfResults);
-  const [sortResults, setSortResults] = useState<boolean>(testParameters.sortResults);
-  const [roundingNearest, setRoundingNearest] = useState<RoundingNearest[]>(testParameters.roundingNearest);
-  const [roundingAnswers, setRoundingAnswers] = useState<RoundingAnswers>(testParameters.roundingAnswers);
-  const [roundingNumberLine, setRoundingNumberLine] = useState<boolean>(testParameters.roundingNumberLine);
-  const [comparisonModes, setComparisonModes] = useState<ComparisonMode[]>(testParameters.comparisonModes);
+  const [draft, setDraft] = useState<TestParameters>(testParameters);
   const [shareTooltip, setShareTooltip] = useState<boolean>(false);
   const [shareResult, setShareResult] = useState<{ path: string; method: 'share' | 'copy' } | null>(null);
   const isMounted = useIsMounted();
@@ -117,75 +105,45 @@ export default function Settings() {
 
   if (syncedParameters !== testParameters) {
     setSyncedParameters(testParameters);
-    setFirstOperandMin(testParameters.firstOperandMin);
-    setFirstOperandMax(testParameters.firstOperandMax);
-    setSecondOperandMin(testParameters.secondOperandMin);
-    setSecondOperandMax(testParameters.secondOperandMax);
-    setSelectedOperations(testParameters.operations);
-    setResultMax(testParameters.resultMax);
-    setNumberOfResults(testParameters.numberOfResults);
-    setSortResults(testParameters.sortResults);
-    setRoundingNearest(testParameters.roundingNearest);
-    setRoundingAnswers(testParameters.roundingAnswers);
-    setRoundingNumberLine(testParameters.roundingNumberLine);
-    setComparisonModes(testParameters.comparisonModes);
+    setDraft(testParameters);
   }
 
+  const updateDraft = (changes: Partial<TestParameters>) => setDraft((current) => ({ ...current, ...changes }));
+
   const handleOperationToggle = (operation: Operation) => {
-    if (selectedOperations.includes(operation)) {
-      if (selectedOperations.length > 1) {
-        setSelectedOperations(selectedOperations.filter(op => op !== operation));
-      }
-    } else {
-      setSelectedOperations([...selectedOperations, operation]);
+    if (!draft.operations.includes(operation)) {
+      updateDraft({ operations: [...draft.operations, operation] });
+    } else if (draft.operations.length > 1) {
+      updateDraft({ operations: draft.operations.filter(op => op !== operation) });
     }
   };
 
   const handleRoundingNearestToggle = (nearest: RoundingNearest) => {
-    if (roundingNearest.includes(nearest)) {
-      if (roundingNearest.length > 1) {
-        setRoundingNearest(roundingNearest.filter(n => n !== nearest));
-      }
-    } else {
-      setRoundingNearest(roundingNearestOptions.filter(n => n === nearest || roundingNearest.includes(n)));
+    if (!draft.roundingNearest.includes(nearest)) {
+      updateDraft({ roundingNearest: roundingNearestOptions.filter(n => n === nearest || draft.roundingNearest.includes(n)) });
+    } else if (draft.roundingNearest.length > 1) {
+      updateDraft({ roundingNearest: draft.roundingNearest.filter(n => n !== nearest) });
     }
   };
 
   const handleComparisonModeToggle = (mode: ComparisonMode) => {
-    if (comparisonModes.includes(mode)) {
-      if (comparisonModes.length > 1) {
-        setComparisonModes(comparisonModes.filter(m => m !== mode));
-      }
-    } else {
-      setComparisonModes([...comparisonModes, mode]);
+    if (!draft.comparisonModes.includes(mode)) {
+      updateDraft({ comparisonModes: [...draft.comparisonModes, mode] });
+    } else if (draft.comparisonModes.length > 1) {
+      updateDraft({ comparisonModes: draft.comparisonModes.filter(m => m !== mode) });
     }
   };
 
-  const applyPreset = (preset: Preset) => {
-    setFirstOperandMin(preset.content.firstOperandMin);
-    setFirstOperandMax(preset.content.firstOperandMax);
-    setSecondOperandMin(preset.content.secondOperandMin);
-    setSecondOperandMax(preset.content.secondOperandMax);
-    setSelectedOperations(preset.content.operations);
-    setResultMax(preset.content.resultMax);
-    setRoundingNearest(preset.content.roundingNearest);
-    setComparisonModes(preset.content.comparisonModes);
-  };
+  const applyPreset = (preset: Preset) => updateDraft(preset.content);
 
   const currentSettings = useMemo<TestParameters>(() => ({
-    firstOperandMin: Math.min(firstOperandMin, firstOperandMax),
-    firstOperandMax: Math.max(firstOperandMin, firstOperandMax),
-    secondOperandMin: Math.min(secondOperandMin, secondOperandMax),
-    secondOperandMax: Math.max(secondOperandMin, secondOperandMax),
-    operations: selectedOperations,
-    resultMax: resultMax !== null && resultMax >= 1 ? resultMax : null,
-    numberOfResults,
-    sortResults,
-    roundingNearest,
-    roundingAnswers,
-    roundingNumberLine,
-    comparisonModes
-  }), [firstOperandMin, firstOperandMax, secondOperandMin, secondOperandMax, selectedOperations, resultMax, numberOfResults, sortResults, roundingNearest, roundingAnswers, roundingNumberLine, comparisonModes]);
+    ...draft,
+    firstOperandMin: Math.min(draft.firstOperandMin, draft.firstOperandMax),
+    firstOperandMax: Math.max(draft.firstOperandMin, draft.firstOperandMax),
+    secondOperandMin: Math.min(draft.secondOperandMin, draft.secondOperandMax),
+    secondOperandMax: Math.max(draft.secondOperandMin, draft.secondOperandMax),
+    resultMax: draft.resultMax !== null && draft.resultMax >= 1 ? draft.resultMax : null,
+  }), [draft]);
 
   const currentFingerprint = useMemo(() => fingerprint(currentSettings), [currentSettings]);
   const storedFingerprint = useMemo(() => fingerprint(testParameters), [testParameters]);
@@ -405,8 +363,8 @@ export default function Settings() {
                   <label className={subLabelClass}>{t.min}</label>
                   <input
                     type="number"
-                    value={firstOperandMin}
-                    onChange={(e) => setFirstOperandMin(parseInt(e.target.value) || 0)}
+                    value={draft.firstOperandMin}
+                    onChange={(e) => updateDraft({ firstOperandMin: parseInt(e.target.value) || 0 })}
                     min="0"
                     max={OPERAND_LIMIT}
                     className={numberInputClass}
@@ -416,8 +374,8 @@ export default function Settings() {
                   <label className={subLabelClass}>{t.max}</label>
                   <input
                     type="number"
-                    value={firstOperandMax}
-                    onChange={(e) => setFirstOperandMax(parseInt(e.target.value) || 0)}
+                    value={draft.firstOperandMax}
+                    onChange={(e) => updateDraft({ firstOperandMax: parseInt(e.target.value) || 0 })}
                     min="0"
                     max={OPERAND_LIMIT}
                     className={numberInputClass}
@@ -433,8 +391,8 @@ export default function Settings() {
                   <label className={subLabelClass}>{t.min}</label>
                   <input
                     type="number"
-                    value={secondOperandMin}
-                    onChange={(e) => setSecondOperandMin(parseInt(e.target.value) || 0)}
+                    value={draft.secondOperandMin}
+                    onChange={(e) => updateDraft({ secondOperandMin: parseInt(e.target.value) || 0 })}
                     min="0"
                     max={OPERAND_LIMIT}
                     className={numberInputClass}
@@ -444,8 +402,8 @@ export default function Settings() {
                   <label className={subLabelClass}>{t.max}</label>
                   <input
                     type="number"
-                    value={secondOperandMax}
-                    onChange={(e) => setSecondOperandMax(parseInt(e.target.value) || 0)}
+                    value={draft.secondOperandMax}
+                    onChange={(e) => updateDraft({ secondOperandMax: parseInt(e.target.value) || 0 })}
                     min="0"
                     max={OPERAND_LIMIT}
                     className={numberInputClass}
@@ -460,8 +418,8 @@ export default function Settings() {
                 id="result-max"
                 type="number"
                 inputMode="numeric"
-                value={resultMax ?? ''}
-                onChange={(e) => setResultMax(parseInt(e.target.value) || null)}
+                value={draft.resultMax ?? ''}
+                onChange={(e) => updateDraft({ resultMax: parseInt(e.target.value) || null })}
                 min="1"
                 placeholder={t.noLimit}
                 className={`${numberInputClass} placeholder:text-neo-ink-muted placeholder:font-semibold`}
@@ -474,7 +432,7 @@ export default function Settings() {
 
             <OperationToggle
               options={allOperations}
-              selected={selectedOperations}
+              selected={draft.operations}
               onToggle={handleOperationToggle}
               className="grid grid-cols-3 gap-3 mb-4"
               activeOverlayClass={null}
@@ -483,7 +441,7 @@ export default function Settings() {
             />
           </div>
 
-          {selectedOperations.includes('rounding') && (
+          {draft.operations.includes('rounding') && (
             <div className="mb-6" data-testid="rounding-settings">
               <h3 className={groupTitleClass}>{t.roundingSettings}</h3>
 
@@ -495,8 +453,8 @@ export default function Settings() {
                       key={nearest}
                       type="button"
                       onClick={() => handleRoundingNearestToggle(nearest)}
-                      aria-pressed={roundingNearest.includes(nearest)}
-                      className={chipClass(roundingNearest.includes(nearest))}
+                      aria-pressed={draft.roundingNearest.includes(nearest)}
+                      className={chipClass(draft.roundingNearest.includes(nearest))}
                     >
                       {nearest}
                     </button>
@@ -511,9 +469,9 @@ export default function Settings() {
                     <button
                       key={count}
                       type="button"
-                      onClick={() => setRoundingAnswers(count)}
-                      aria-pressed={roundingAnswers === count}
-                      className={chipClass(roundingAnswers === count)}
+                      onClick={() => updateDraft({ roundingAnswers: count })}
+                      aria-pressed={draft.roundingAnswers === count}
+                      className={chipClass(draft.roundingAnswers === count)}
                     >
                       {count === 2 ? t.roundingAnswersTwo : t.roundingAnswersFour}
                     </button>
@@ -523,15 +481,15 @@ export default function Settings() {
 
               <div className="mb-4 flex items-center">
                 <ToggleSwitch
-                  checked={roundingNumberLine}
-                  onChange={() => setRoundingNumberLine(!roundingNumberLine)}
+                  checked={draft.roundingNumberLine}
+                  onChange={() => updateDraft({ roundingNumberLine: !draft.roundingNumberLine })}
                   label={t.showNumberLine}
                 />
               </div>
             </div>
           )}
 
-          {selectedOperations.includes('comparison') && (
+          {draft.operations.includes('comparison') && (
             <div className="mb-6" data-testid="comparison-settings">
               <h3 className={groupTitleClass}>{t.comparisonSettings}</h3>
 
@@ -543,8 +501,8 @@ export default function Settings() {
                       key={mode}
                       type="button"
                       onClick={() => handleComparisonModeToggle(mode)}
-                      aria-pressed={comparisonModes.includes(mode)}
-                      className={chipClass(comparisonModes.includes(mode))}
+                      aria-pressed={draft.comparisonModes.includes(mode)}
+                      className={chipClass(draft.comparisonModes.includes(mode))}
                     >
                       {mode === 'numbers' ? t.compareNumbers : t.compareSums}
                     </button>
@@ -564,9 +522,9 @@ export default function Settings() {
                   <button
                     key={count}
                     type="button"
-                    onClick={() => setNumberOfResults(count)}
-                    aria-pressed={numberOfResults === count}
-                    className={`${chipClass(numberOfResults === count)} min-w-12`}
+                    onClick={() => updateDraft({ numberOfResults: count })}
+                    aria-pressed={draft.numberOfResults === count}
+                    className={`${chipClass(draft.numberOfResults === count)} min-w-12`}
                   >
                     {count}
                   </button>
@@ -576,9 +534,9 @@ export default function Settings() {
 
             <div className="mb-4 flex items-center">
               <ToggleSwitch
-                checked={sortResults}
-                onChange={() => setSortResults(!sortResults)}
-                label={sortResults ? t.sortResultsDescription : t.randomizeResults}
+                checked={draft.sortResults}
+                onChange={() => updateDraft({ sortResults: !draft.sortResults })}
+                label={draft.sortResults ? t.sortResultsDescription : t.randomizeResults}
               />
             </div>
           </div>
