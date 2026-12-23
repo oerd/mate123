@@ -8,7 +8,9 @@ import {
   RoundingAnswers,
   roundingAnswersOptions,
   comparisonModeOptions,
-} from '../TestParametersContext';
+  OPERAND_LIMIT,
+  RESULT_LIMIT,
+} from '../testParameters';
 
 export const COMPARISON_LESS = -1;
 export const COMPARISON_EQUAL = 0;
@@ -77,10 +79,13 @@ export function sanitizeParameters(params: TestParameters): TestParameters {
   const clamp = (val: number, min: number, max: number) =>
     Number.isFinite(val) ? Math.max(min, Math.min(max, Math.round(val))) : min;
 
-  const firstMin = clamp(params.firstOperandMin, 0, 1000);
-  const firstMax = clamp(params.firstOperandMax, 0, 1000);
-  const secondMin = clamp(params.secondOperandMin, 0, 1000);
-  const secondMax = clamp(params.secondOperandMax, 0, 1000);
+  const firstMin = clamp(params.firstOperandMin, 0, OPERAND_LIMIT);
+  const firstMax = clamp(params.firstOperandMax, 0, OPERAND_LIMIT);
+  const secondMin = clamp(params.secondOperandMin, 0, OPERAND_LIMIT);
+  const secondMax = clamp(params.secondOperandMax, 0, OPERAND_LIMIT);
+  const resultMax = Number.isFinite(params.resultMax) && Number(params.resultMax) >= 1
+    ? clamp(Number(params.resultMax), 1, RESULT_LIMIT)
+    : null;
 
   const validOps = (params.operations ?? []).filter(
     (op): op is Operation => allOperations.includes(op as Operation)
@@ -101,6 +106,7 @@ export function sanitizeParameters(params: TestParameters): TestParameters {
     secondOperandMin: Math.min(secondMin, secondMax),
     secondOperandMax: Math.max(secondMin, secondMax),
     operations: validOps.length > 0 ? validOps : ['addition'],
+    resultMax,
     numberOfResults: snapNumberOfResults(params.numberOfResults),
     sortResults: Boolean(params.sortResults),
     roundingNearest: roundingNearest.length > 0 ? roundingNearest : [10],
@@ -150,8 +156,7 @@ function generateComparisonProblem(params: TestParameters): MathProblem {
   const modes = params.comparisonModes.length > 0 ? params.comparisonModes : ['numbers'];
   const mode = modes[Math.floor(Math.random() * modes.length)];
   if (mode === 'sums') {
-    const a = getRandomInt(params.firstOperandMin, params.firstOperandMax);
-    const b = getRandomInt(params.secondOperandMin, params.secondOperandMax);
+    const [a, b] = drawAddends(params);
     const num1 = a + b;
     let num2 = num1;
     if (!equal) {
@@ -222,9 +227,11 @@ export function generateProblem(params: TestParameters, operation: Operation): M
 
   switch (operation) {
     case 'addition':
+      [num1, num2] = drawAddends(params);
+      break;
+
     case 'multiplication':
-      num1 = getRandomInt(params.firstOperandMin, params.firstOperandMax);
-      num2 = getRandomInt(params.secondOperandMin, params.secondOperandMax);
+      [num1, num2] = drawFactors(params);
       break;
 
     case 'subtraction': {
@@ -277,6 +284,7 @@ export function generateProblem(params: TestParameters, operation: Operation): M
           num2 = Math.min(n1, n2);
         }
       }
+      [num1, num2] = keepDifferenceWithin(params, [num1, num2]);
       break;
     }
     case 'division': {
@@ -284,11 +292,12 @@ export function generateProblem(params: TestParameters, operation: Operation): M
         const secondMax = Math.max(secondMin, params.secondOperandMax);
 
         const candidates = buildCandidateList(secondMin, secondMax);
+        const quotientCap = params.resultMax ?? Infinity;
 
         let found = false;
         for (const candidate of candidates) {
           const minQ = Math.ceil(params.firstOperandMin / candidate);
-          const maxQ = Math.floor(params.firstOperandMax / candidate);
+          const maxQ = Math.min(Math.floor(params.firstOperandMax / candidate), quotientCap);
           if (minQ <= maxQ) {
             num2 = candidate;
             num1 = getRandomInt(minQ, maxQ) * candidate;
@@ -327,6 +336,61 @@ function calculateAnswer(n1: number, n2: number, op: Operation): number {
 
 function getRandomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+type OperandPair = [number, number];
+
+const RESULT_CAP_ATTEMPTS = 40;
+
+function drawWithinCap(
+  params: TestParameters,
+  combine: (first: number, second: number) => number,
+  construct: (cap: number) => OperandPair | null
+): OperandPair {
+  const draw = (): OperandPair => [
+    getRandomInt(params.firstOperandMin, params.firstOperandMax),
+    getRandomInt(params.secondOperandMin, params.secondOperandMax),
+  ];
+  const cap = params.resultMax;
+  let pair = draw();
+  if (cap === null) return pair;
+  // Redrawing keeps every allowed pair equally likely; the construction only steps in when the cap is too tight for that.
+  for (let attempt = 0; combine(pair[0], pair[1]) > cap && attempt < RESULT_CAP_ATTEMPTS; attempt++) {
+    pair = draw();
+  }
+  if (combine(pair[0], pair[1]) <= cap) return pair;
+  return construct(cap) ?? pair;
+}
+
+function drawAddends(params: TestParameters): OperandPair {
+  return drawWithinCap(params, (a, b) => a + b, (cap) => {
+    const firstMax = Math.min(params.firstOperandMax, cap - params.secondOperandMin);
+    if (firstMax < params.firstOperandMin) return null;
+    const first = getRandomInt(params.firstOperandMin, firstMax);
+    return [first, getRandomInt(params.secondOperandMin, Math.min(params.secondOperandMax, cap - first))];
+  });
+}
+
+function drawFactors(params: TestParameters): OperandPair {
+  return drawWithinCap(params, (a, b) => a * b, (cap) => {
+    const firstMax = params.secondOperandMin > 0
+      ? Math.min(params.firstOperandMax, Math.floor(cap / params.secondOperandMin))
+      : params.firstOperandMax;
+    if (firstMax < params.firstOperandMin) return null;
+    const first = getRandomInt(params.firstOperandMin, firstMax);
+    const secondMax = first > 0 ? Math.min(params.secondOperandMax, Math.floor(cap / first)) : params.secondOperandMax;
+    return [first, getRandomInt(params.secondOperandMin, secondMax)];
+  });
+}
+
+function keepDifferenceWithin(params: TestParameters, pair: OperandPair): OperandPair {
+  const cap = params.resultMax;
+  if (cap === null || pair[0] - pair[1] <= cap) return pair;
+  const minuendMin = Math.max(params.firstOperandMin, params.secondOperandMin);
+  const minuendMax = Math.min(params.firstOperandMax, params.secondOperandMax + cap);
+  if (minuendMin > minuendMax) return pair;
+  const minuend = getRandomInt(minuendMin, minuendMax);
+  return [minuend, getRandomInt(Math.max(params.secondOperandMin, minuend - cap), Math.min(params.secondOperandMax, minuend))];
 }
 
 function buildCandidateList(min: number, max: number): number[] {

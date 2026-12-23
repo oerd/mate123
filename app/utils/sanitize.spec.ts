@@ -9,6 +9,7 @@ describe('sanitizeParameters', () => {
     secondOperandMin: 1,
     secondOperandMax: 10,
     operations: ['addition'],
+    resultMax: null,
     numberOfResults: 4,
     sortResults: false,
     roundingNearest: [10],
@@ -139,5 +140,23 @@ describe('sanitizeParameters', () => {
     expect(result.roundingAnswers).toBe(4);
     expect(result.roundingNumberLine).toBe(true);
     expect(result.comparisonModes).toEqual(['numbers', 'sums']);
+  });
+
+  it('keeps a valid largest result', () => {
+    expect(sanitizeParameters({ ...validParams, resultMax: 50 }).resultMax).toBe(50);
+    expect(sanitizeParameters({ ...validParams, resultMax: 49.6 }).resultMax).toBe(50);
+  });
+
+  it('treats a missing or unusable largest result as no limit', () => {
+    const saved: Partial<TestParameters> = { ...validParams };
+    delete saved.resultMax;
+    expect(sanitizeParameters(saved as TestParameters).resultMax).toBeNull();
+    for (const value of [0, -5, NaN, Infinity, '50', undefined]) {
+      expect(sanitizeParameters({ ...validParams, resultMax: value as unknown as number }).resultMax).toBeNull();
+    }
+  });
+
+  it('caps the largest result at the biggest product the operands allow', () => {
+    expect(sanitizeParameters({ ...validParams, resultMax: 5_000_000 }).resultMax).toBe(1_000_000);
   });
 });

@@ -247,7 +247,7 @@ describe('Settings Page', () => {
     fireEvent.click(share);
     await waitFor(() => expect(share.getAttribute('data-status')).toBe('success'));
     expect(share.className).toContain('bg-neo-green');
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('?fm='));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/add-sub`);
 
     fireEvent.click(screen.getByLabelText('Randomize answer options'));
     expect(share.getAttribute('data-status')).toBe('idle');
@@ -265,7 +265,7 @@ describe('Settings Page', () => {
     fireEvent.click(button);
 
     await waitFor(() => expect(button.getAttribute('data-status')).toBe('success'));
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: expect.stringContaining('?fm=') }));
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}/add-sub` }));
     expect(writeText).not.toHaveBeenCalled();
     expect(button.textContent).toContain('Shared!');
     Reflect.deleteProperty(navigator, 'share');
@@ -298,9 +298,175 @@ describe('Settings Page', () => {
     fireEvent.click(button);
 
     await waitFor(() => expect(button.getAttribute('data-status')).toBe('success'));
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('?fm='));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/add-sub`);
     expect(button.textContent).toContain('Copied!');
     Reflect.deleteProperty(navigator, 'share');
+  });
+
+  describe('ready-made sets', () => {
+    const preset = (slug: string) => screen.getByTestId('presets').querySelector(`[data-preset="${slug}"]`) as HTMLButtonElement;
+    const stored = () => JSON.parse(window.localStorage.getItem('math-practice:testParameters') ?? '{}');
+    const shareLink = () => screen.getByTestId('share-link').textContent;
+
+    it('offers every preset with a spoken name in the current language', () => {
+      render(<Settings />, { wrapper: Wrapper });
+
+      const group = screen.getByRole('group', { name: 'Ready-made sets' });
+      expect(within(group).getAllByRole('button')).toHaveLength(10);
+      expect(within(group).getByRole('button', { name: 'Addition + Subtraction: 50' })).toBe(preset('add-sub-50'));
+      expect(preset('multi-6789').textContent).toContain('7 × 8');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Deutsch' }));
+      expect(within(screen.getByRole('group', { name: 'Fertige Übungen' })).getByRole('button', { name: 'Multiplikation: 100' }))
+        .toBe(preset('multi-100'));
+    });
+
+    it('applies a preset with one tap and shares it under its name', () => {
+      render(<Settings />, { wrapper: Wrapper });
+      expect(screen.getByTestId('presets').querySelector('[aria-pressed="true"]')).toBeNull();
+
+      fireEvent.click(preset('add-sub-50'));
+
+      expect(preset('add-sub-50').getAttribute('aria-pressed')).toBe('true');
+      expect(preset('add-sub-50').className).toContain('bg-neo-orange');
+      expect(stored()).toMatchObject({
+        operations: ['addition', 'subtraction'],
+        firstOperandMin: 1,
+        firstOperandMax: 50,
+        secondOperandMin: 1,
+        secondOperandMax: 50,
+        resultMax: 50,
+      });
+      expect((screen.getByLabelText('Largest result') as HTMLInputElement).value).toBe('50');
+      expect(shareLink()).toBe(`${window.location.host}/add-sub-50`);
+    });
+
+    it('switches between presets, including ones with their own rounding targets', () => {
+      render(<Settings />, { wrapper: Wrapper });
+
+      fireEvent.click(preset('add-sub-50'));
+      fireEvent.click(preset('round-1000'));
+
+      expect(preset('add-sub-50').getAttribute('aria-pressed')).toBe('false');
+      expect(preset('round-1000').getAttribute('aria-pressed')).toBe('true');
+      expect(stored()).toMatchObject({ operations: ['rounding'], roundingNearest: [10, 100], resultMax: null, firstOperandMin: 101 });
+      expect(screen.getByTestId('rounding-settings')).toBeDefined();
+      expect((screen.getByLabelText('Largest result') as HTMLInputElement).value).toBe('');
+    });
+
+    it('keeps the teacher\'s answer layout when a preset is applied and adds it to the link', () => {
+      render(<Settings />, { wrapper: Wrapper });
+
+      fireEvent.click(within(screen.getByRole('group', { name: 'Number of Answers' })).getByRole('button', { name: '4' }));
+      fireEvent.click(screen.getByLabelText('Randomize answer options'));
+      fireEvent.click(preset('multi-100'));
+
+      expect(stored()).toMatchObject({ operations: ['multiplication'], numberOfResults: 4, sortResults: true });
+      expect(preset('multi-100').getAttribute('aria-pressed')).toBe('true');
+      expect(shareLink()).toBe(`${window.location.host}/multi-100-n4-sorted`);
+    });
+
+    it('lights up a preset when the same options are chosen by hand', () => {
+      render(<Settings />, { wrapper: Wrapper });
+
+      fireEvent.click(screen.getByTitle('Multiplication'));
+      fireEvent.click(screen.getByTitle('Addition'));
+      expect(preset('multi-100').getAttribute('aria-pressed')).toBe('false');
+      fireEvent.click(screen.getByTitle('Subtraction'));
+
+      expect(preset('multi-100').getAttribute('aria-pressed')).toBe('true');
+      expect(shareLink()).toBe(`${window.location.host}/multi-100`);
+    });
+
+    it('drops the preset name as soon as the exercise itself is changed', () => {
+      render(<Settings />, { wrapper: Wrapper });
+
+      fireEvent.click(preset('add-sub-50'));
+      fireEvent.change(screen.getByLabelText('Largest result'), { target: { value: '40' } });
+
+      expect(preset('add-sub-50').getAttribute('aria-pressed')).toBe('false');
+      expect(shareLink()).toBe(`${window.location.host}/add-sub-1-50-max40`);
+    });
+
+    it('shows the preset that a shared link selected', () => {
+      window.history.pushState({}, '', '/div-100');
+      render(<Settings />, { wrapper: Wrapper });
+
+      expect(preset('div-100').getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByText('Settings loaded from shared link')).toBeDefined();
+    });
+  });
+
+  describe('largest result', () => {
+    it('is empty by default and saves a limit', () => {
+      render(<Settings />, { wrapper: Wrapper });
+
+      const input = screen.getByLabelText('Largest result') as HTMLInputElement;
+      expect(input.value).toBe('');
+      expect(input.placeholder).toBe('No limit');
+
+      fireEvent.change(input, { target: { value: '20' } });
+
+      expect(JSON.parse(window.localStorage.getItem('math-practice:testParameters')!).resultMax).toBe(20);
+      expect(screen.getByTestId('share-link').textContent).toBe(`${window.location.host}/add-sub-max20`);
+    });
+
+    it('removes the limit when the field is cleared or set to zero', () => {
+      render(<Settings />, { wrapper: Wrapper });
+
+      const input = screen.getByLabelText('Largest result') as HTMLInputElement;
+      fireEvent.change(input, { target: { value: '20' } });
+      fireEvent.change(input, { target: { value: '' } });
+      expect(JSON.parse(window.localStorage.getItem('math-practice:testParameters')!).resultMax).toBeNull();
+
+      fireEvent.change(input, { target: { value: '0' } });
+      expect(input.value).toBe('');
+      expect(screen.getByTestId('share-link').textContent).toBe(`${window.location.host}/add-sub`);
+    });
+  });
+
+  describe('share link', () => {
+    it('shows the exact link and follows every change', () => {
+      render(<Settings />, { wrapper: Wrapper });
+
+      const link = screen.getByTestId('share-link');
+      expect(link.textContent).toBe(`${window.location.host}/add-sub`);
+
+      fireEvent.click(screen.getByTitle('Division'));
+      expect(link.textContent).toBe(`${window.location.host}/add-sub-div`);
+
+      fireEvent.click(screen.getByTitle('Rounding'));
+      fireEvent.click(screen.getByRole('button', { name: '100' }));
+      fireEvent.click(screen.getByLabelText('Show the number line'));
+      expect(link.textContent).toBe(`${window.location.host}/add-sub-div-round-to10-to100-line`);
+    });
+
+    it('shares the link that is shown', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      render(<Settings />, { wrapper: Wrapper });
+
+      fireEvent.click(screen.getByTestId('presets').querySelector('[data-preset="multi-6789"]')!);
+      fireEvent.click(screen.getByText('Share Settings').closest('button')!);
+
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/multi-6789`));
+      expect(`${window.location.origin}/multi-6789`).toContain(screen.getByTestId('share-link').textContent!);
+    });
+
+    it('never puts query parameters in a shared link', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      render(<Settings />, { wrapper: Wrapper });
+
+      fireEvent.click(screen.getByTitle('Comparison'));
+      fireEvent.click(screen.getByRole('button', { name: 'Sums' }));
+      fireEvent.click(screen.getByText('Share Settings').closest('button')!);
+
+      await waitFor(() => expect(writeText).toHaveBeenCalled());
+      const url = writeText.mock.calls[0][0] as string;
+      expect(url).toBe(`${window.location.origin}/add-sub-compare-nums-sums`);
+      expect(url).not.toMatch(/[?&=%]/);
+    });
   });
 
   it('keeps the title and close button in a sticky header', () => {

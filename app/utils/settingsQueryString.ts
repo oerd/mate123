@@ -1,28 +1,7 @@
-import { TestParameters, Operation, allOperations, roundingNearestOptions, RoundingAnswers, roundingAnswersOptions, ComparisonMode, comparisonModeOptions } from '../TestParametersContext';
+import { TestParameters, Operation, allOperations, roundingNearestOptions, RoundingAnswers, roundingAnswersOptions, ComparisonMode, comparisonModeOptions } from '../testParameters';
 import { snapNumberOfResults } from './mathLogic';
 
-// Serializes settings to a compressed query string
-export function serializeSettings(settings: TestParameters): string {
-  // Use short param names to keep the URL compact
-  const params = new URLSearchParams();
-  
-  // Serialize each setting with abbreviated keys
-  params.set('fm', settings.firstOperandMin.toString());
-  params.set('fx', settings.firstOperandMax.toString());
-  params.set('sm', settings.secondOperandMin.toString());
-  params.set('sx', settings.secondOperandMax.toString());
-  params.set('op', settings.operations.join(','));
-  params.set('nr', settings.numberOfResults.toString());
-  params.set('sr', settings.sortResults ? '1' : '0');
-  params.set('rn', settings.roundingNearest.join(','));
-  params.set('ra', settings.roundingAnswers.toString());
-  params.set('rl', settings.roundingNumberLine ? '1' : '0');
-  params.set('cm', settings.comparisonModes.join(','));
-  
-  return params.toString();
-}
-
-// Deserializes settings from a query string
+// Reads the query-string links shared before short links existed; new links are written by shareLink.ts
 export function deserializeSettings(queryString: string): Partial<TestParameters> {
   const params = new URLSearchParams(queryString);
   const settings: Partial<TestParameters> = {};

@@ -64,6 +64,11 @@ interface Translations {
   keepGoing: string;
   progressLabel: string;
   streakLabel: string;
+  presets: string;
+  resultMax: string;
+  noLimit: string;
+  shareLink: string;
+  unknownLink: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -130,7 +135,12 @@ export const translations: Record<Language, Translations> = {
     setDone: 'You did {n}!',
     keepGoing: 'Keep going',
     progressLabel: '{n} of {total} solved',
-    streakLabel: '{n} in a row'
+    streakLabel: '{n} in a row',
+    presets: 'Ready-made sets',
+    resultMax: 'Largest result',
+    noLimit: 'No limit',
+    shareLink: 'Link to these settings',
+    unknownLink: 'This link doesn’t match any exercise set'
   },
   de: {
     title: 'Mathe-Übung',
@@ -195,7 +205,12 @@ export const translations: Record<Language, Translations> = {
     setDone: 'Du hast {n} geschafft!',
     keepGoing: 'Weiter so',
     progressLabel: '{n} von {total} gelöst',
-    streakLabel: '{n} in Folge'
+    streakLabel: '{n} in Folge',
+    presets: 'Fertige Übungen',
+    resultMax: 'Größtes Ergebnis',
+    noLimit: 'Unbegrenzt',
+    shareLink: 'Link zu diesen Einstellungen',
+    unknownLink: 'Zu diesem Link gibt es keine Übung'
   },
   it: {
     title: 'Esercizi di Matematica',
@@ -260,7 +275,12 @@ export const translations: Record<Language, Translations> = {
     setDone: 'Ne hai fatti {n}!',
     keepGoing: 'Continua',
     progressLabel: '{n} su {total} risolti',
-    streakLabel: '{n} di fila'
+    streakLabel: '{n} di fila',
+    presets: 'Esercizi pronti',
+    resultMax: 'Risultato massimo',
+    noLimit: 'Nessun limite',
+    shareLink: 'Link a queste impostazioni',
+    unknownLink: 'Questo link non corrisponde a nessun esercizio'
   },
   fr: {
     title: 'Exercices de Mathématiques',
@@ -325,7 +345,12 @@ export const translations: Record<Language, Translations> = {
     setDone: 'Tu en as fait {n} !',
     keepGoing: 'Continuer',
     progressLabel: '{n} sur {total} résolus',
-    streakLabel: "{n} d'affilée"
+    streakLabel: "{n} d'affilée",
+    presets: 'Exercices tout prêts',
+    resultMax: 'Résultat maximal',
+    noLimit: 'Aucune limite',
+    shareLink: 'Lien vers ces paramètres',
+    unknownLink: 'Ce lien ne correspond à aucun exercice'
   },
   sq: {
     title: 'Praktikë Matematike',
@@ -390,7 +415,12 @@ export const translations: Record<Language, Translations> = {
     setDone: 'Bëre {n}!',
     keepGoing: 'Vazhdo',
     progressLabel: '{n} nga {total} të zgjidhura',
-    streakLabel: '{n} radhazi'
+    streakLabel: '{n} radhazi',
+    presets: 'Ushtrime të gatshme',
+    resultMax: 'Rezultati më i madh',
+    noLimit: 'Pa kufi',
+    shareLink: 'Lidhja për këto cilësime',
+    unknownLink: 'Kjo lidhje nuk përputhet me asnjë ushtrim'
   }
 };
 
