@@ -51,6 +51,9 @@ const chipClass = (active: boolean) =>
 const presetClass = (active: boolean) =>
   `flex flex-col items-start gap-0.5 px-3 py-2 rounded-2xl border-[3px] border-neo-ink font-bold text-left transition-all ${toggleFill(active)}`;
 
+const frameClass =
+  'fixed inset-4 sm:inset-6 md:inset-8 bg-neo-pink dark:bg-neo-surface border-4 border-neo-ink shadow-hard rounded-neo overflow-y-auto';
+
 const cardClass =
   'p-4 sm:p-6 md:p-8 rounded-2xl bg-neo-surface dark:bg-neo-ground border-4 border-neo-ink box-shadow-hard w-full max-w-md mb-6 sm:mb-8';
 
@@ -109,7 +112,7 @@ export default function Settings() {
   const [comparisonModes, setComparisonModes] = useState<ComparisonMode[]>(testParameters.comparisonModes);
   const [shareTooltip, setShareTooltip] = useState<boolean>(false);
   const [shareResult, setShareResult] = useState<{ path: string; method: 'share' | 'copy' } | null>(null);
-  const host = useIsMounted() ? window.location.host : '';
+  const isMounted = useIsMounted();
   const [syncedParameters, setSyncedParameters] = useState<TestParameters>(testParameters);
 
   if (syncedParameters !== testParameters) {
@@ -243,8 +246,10 @@ export default function Settings() {
     }
   };
 
+  if (!isMounted) return <div className={frameClass} />;
+
   return (
-    <div className="fixed inset-4 sm:inset-6 md:inset-8 bg-neo-pink dark:bg-neo-surface border-4 border-neo-ink shadow-hard rounded-neo overflow-y-auto">
+    <div className={frameClass}>
       <div
         data-testid="settings-header"
         className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 bg-neo-pink dark:bg-neo-surface border-b-4 border-neo-ink"
@@ -583,7 +588,7 @@ export default function Settings() {
             data-testid="share-link"
             className="mb-4 px-3 py-2 rounded-xl bg-neo-surface-muted text-neo-ink text-base font-bold border-[3px] border-neo-ink break-all select-all"
           >
-            {host}{sharedPath}
+            {window.location.host}{sharedPath}
           </p>
 
           <div className="relative">

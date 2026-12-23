@@ -42,6 +42,21 @@ test.describe('Share links', () => {
     await expect(page.locator('.math-problem-container')).toContainText(/[+-]/);
   });
 
+  test('the settings page shows what a link applied, even after a reload', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/s/multi-6789-n4');
+    await expect(page).toHaveURL('/');
+
+    await page.goto('/settings');
+
+    await expect(page.locator('[data-preset="multi-6789"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('button[title="Multiplication"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('button[title="Addition"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('share-link')).toHaveText('localhost:3000/s/multi-6789-n4');
+    expect(errors).toEqual([]);
+  });
+
   test('links shared in the old query format still work', async ({ page }) => {
     await page.goto('/?fm=2&fx=9&sm=2&sx=9&op=multiplication&nr=3&sr=1&rn=10&ra=2&rl=0&cm=numbers');
 

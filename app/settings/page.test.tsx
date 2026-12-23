@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ThemeProvider } from '../ThemeContext';
 import { LanguageProvider } from '../LanguageContext';
@@ -26,6 +27,14 @@ describe('Settings Page', () => {
 
     expect(screen.getByText('Language Settings')).toBeDefined();
     expect(screen.getByText('Teacher Settings')).toBeDefined();
+  });
+
+  it('leaves the frame empty on the server, so saved settings never have to match server markup', () => {
+    const html = renderToString(<Wrapper><Settings /></Wrapper>);
+
+    expect(html).toContain('bg-neo-pink');
+    expect(html).not.toContain('settings-header');
+    expect(html).not.toContain('<button');
   });
 
   it('does not apply the interactive press effect to the settings overlay', () => {
