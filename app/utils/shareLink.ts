@@ -80,10 +80,10 @@ function styleTokens(params: TestParameters): string[] {
 
 const contentKey = (params: TestParameters) => contentTokens(params).join('-');
 
+const presetParameters = (preset: Preset): TestParameters => ({ ...LINK_DEFAULTS, ...preset.content });
+
 const presetsBySlug = new Map(presets.map((preset) => [preset.slug, preset]));
-const presetsByContent = new Map(
-  presets.map((preset) => [contentKey(sanitizeParameters({ ...LINK_DEFAULTS, ...preset.content })), preset])
-);
+const presetsByContent = new Map(presets.map((preset) => [contentKey(presetParameters(preset)), preset]));
 const longestSlug = Math.max(...presets.map((preset) => preset.slug.split('-').length));
 
 export function findPreset(params: TestParameters): Preset | null {
@@ -92,34 +92,34 @@ export function findPreset(params: TestParameters): Preset | null {
 
 export function encodeShareCode(params: TestParameters): string {
   const clean = sanitizeParameters(params);
-  const preset = presetsByContent.get(contentKey(clean));
+  const preset = findPreset(clean);
   return [...(preset ? [preset.slug] : contentTokens(clean)), ...styleTokens(clean)].join('-');
 }
 
-export function normalizeShareCode(raw: string): string {
+function tokenize(raw: string): string[] {
   let text = raw;
   try {
     text = decodeURIComponent(raw);
   } catch {
-    text = raw;
+    // a broken escape is read as the plain characters it is made of
   }
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 }
 
-interface Base {
+interface LinkStart {
   params: TestParameters;
-  rest: string[];
+  options: string[];
 }
 
-function readPreset(tokens: string[]): Base | null {
+function readPreset(tokens: string[]): LinkStart | null {
   for (let length = Math.min(tokens.length, longestSlug); length > 0; length--) {
     const preset = presetsBySlug.get(tokens.slice(0, length).join('-'));
-    if (preset) return { params: { ...LINK_DEFAULTS, ...preset.content }, rest: tokens.slice(length) };
+    if (preset) return { params: presetParameters(preset), options: tokens.slice(length) };
   }
   return null;
 }
 
-function readContent(tokens: string[]): Base | null {
+function readOperationsAndRanges(tokens: string[]): LinkStart | null {
   const operations: Operation[] = [];
   let index = 0;
   for (; index < tokens.length; index++) {
@@ -140,20 +140,20 @@ function readContent(tokens: string[]): Base | null {
     [params.firstOperandMin, params.firstOperandMax] = numbers;
     [params.secondOperandMin, params.secondOperandMax] = numbers.slice(-2);
   }
-  return { params, rest: tokens.slice(index) };
+  return { params, options: tokens.slice(index) };
 }
 
 export function decodeShareCode(raw: string): TestParameters | null {
-  const tokens = normalizeShareCode(raw).split('-').filter(Boolean);
-  const base = readPreset(tokens) ?? readContent(tokens);
-  if (!base) return null;
+  const tokens = tokenize(raw);
+  const start = readPreset(tokens) ?? readOperationsAndRanges(tokens);
+  if (!start) return null;
 
-  const params = { ...base.params };
+  const { params, options } = start;
   const roundingNearest: RoundingNearest[] = [];
   const comparisonModes: ComparisonMode[] = [];
 
   // Tokens this version does not know are skipped, so a link made by a newer version still opens in an older, cached one.
-  for (const token of base.rest) {
+  for (const token of options) {
     const [, word, digits] = /^([a-z]+)(\d*)$/.exec(token) ?? [];
     const value = Number(digits);
     if (word === 'max' && digits) params.resultMax = value;

@@ -1,26 +1,10 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
-
 import { TestParameters, defaultTestParameters } from './testParameters';
-
-export {
-  allOperations,
-  operationLookup,
-  numberOfResultsOptions,
-  roundingNearestOptions,
-  roundingAnswersOptions,
-  comparisonModeOptions,
-  defaultTestParameters,
-} from './testParameters';
-export type {
-  Operation,
-  NumberOfResults,
-  RoundingNearest,
-  RoundingAnswers,
-  ComparisonMode,
-  TestParameters,
-} from './testParameters';
+import { deserializeSettings, hasSettingsParams } from './utils/settingsQueryString';
+import { readSharedPath } from './utils/shareLink';
+import { sanitizeParameters } from './utils/mathLogic';
 
 interface TestParametersContextType {
   testParameters: TestParameters;
@@ -31,11 +15,7 @@ interface TestParametersContextType {
 
 const TestParametersContext = createContext<TestParametersContextType | undefined>(undefined);
 
-import { deserializeSettings, hasSettingsParams } from './utils/settingsQueryString';
-import { readSharedPath } from './utils/shareLink';
-import { sanitizeParameters } from './utils/mathLogic';
-
-type LinkSource = 'path' | 'query' | null;
+type LinkSource = 'path' | 'query';
 
 function readSharedLink(): { params: TestParameters; source: LinkSource } | null {
   const fromPath = readSharedPath(window.location.pathname);
@@ -49,7 +29,7 @@ function readSharedLink(): { params: TestParameters; source: LinkSource } | null
   };
 }
 
-function getInitialTestParameters(): { params: TestParameters; source: LinkSource } {
+function getInitialTestParameters(): { params: TestParameters; source: LinkSource | null } {
   if (typeof window === 'undefined') return { params: defaultTestParameters, source: null };
 
   const shared = readSharedLink();

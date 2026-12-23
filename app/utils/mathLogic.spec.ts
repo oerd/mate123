@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateProblem, generateAnswerOptions, generateRoundingOptions, generateOptionsForProblem, roundToNearest, roundingRange, comparisonSymbol, comparisonAnswers, pickRandomOperation, snapNumberOfResults, sanitizeParameters } from './mathLogic';
-import { TestParameters, Operation } from '../TestParametersContext';
+import { TestParameters, Operation } from '../testParameters';
 
 describe('mathLogic', () => {
   const baseParams: TestParameters = {

@@ -1,8 +1,8 @@
 'use client';
 
 import { useLanguage } from '../LanguageContext';
+import { useTestParameters } from '../TestParametersContext';
 import {
-  useTestParameters,
   TestParameters,
   Operation,
   allOperations,
@@ -13,18 +13,20 @@ import {
   roundingAnswersOptions,
   ComparisonMode,
   comparisonModeOptions,
-} from '../TestParametersContext';
+  OPERAND_LIMIT,
+  defaultTestParameters,
+} from '../testParameters';
 import { translations } from '../translations';
 import Link from 'next/link';
 import { OperationToggle } from '../components/OperationToggle';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { useTheme, ThemeMode, themeModes } from '../ThemeContext';
 import { LightIcon, DarkIcon, SystemIcon } from '../components/ThemeIcons';
-import React, { useState, useEffect, useMemo, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { OperationIcon } from '../components/OperationIcon';
-import { OPERAND_LIMIT, defaultTestParameters } from '../testParameters';
-import { Preset, presets, formatExample } from '../presets';
+import { Preset, presets } from '../presets';
 import { findPreset, sharePath } from '../utils/shareLink';
+import { useIsMounted } from '../utils/useIsMounted';
 
 const actionButtonClass =
   'flex items-center justify-center px-6 py-3 rounded-full border-[3px] border-neo-ink box-shadow-hard font-bold transition-all';
@@ -40,17 +42,14 @@ const statusFill: Record<ActionStatus, string> = {
   error: 'bg-neo-red',
 };
 
+const toggleFill = (active: boolean) =>
+  active ? 'bg-neo-orange text-black box-shadow-hard' : 'bg-neo-surface text-neo-ink hover:bg-neo-surface-muted';
+
 const chipClass = (active: boolean) =>
-  `px-4 py-2 rounded-full border-[3px] border-neo-ink font-bold transition-all ${active
-    ? 'bg-neo-orange text-black box-shadow-hard'
-    : 'bg-neo-surface text-neo-ink hover:bg-neo-surface-muted'
-  }`;
+  `px-4 py-2 rounded-full border-[3px] border-neo-ink font-bold transition-all ${toggleFill(active)}`;
 
 const presetClass = (active: boolean) =>
-  `flex flex-col items-start gap-0.5 px-3 py-2 rounded-2xl border-[3px] border-neo-ink font-bold text-left transition-all ${active
-    ? 'bg-neo-orange text-black box-shadow-hard'
-    : 'bg-neo-surface text-neo-ink hover:bg-neo-surface-muted'
-  }`;
+  `flex flex-col items-start gap-0.5 px-3 py-2 rounded-2xl border-[3px] border-neo-ink font-bold text-left transition-all ${toggleFill(active)}`;
 
 const cardClass =
   'p-4 sm:p-6 md:p-8 rounded-2xl bg-neo-surface dark:bg-neo-ground border-4 border-neo-ink box-shadow-hard w-full max-w-md mb-6 sm:mb-8';
@@ -83,10 +82,6 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({ checked, onChange, label })
 const settingKeys = Object.keys(defaultTestParameters);
 const fingerprint = (settings: TestParameters) => JSON.stringify(settings, settingKeys);
 
-const subscribeToNothing = () => () => {};
-const readHost = () => window.location.host;
-const readNoHost = () => '';
-
 const themeIcons: Record<ThemeMode, React.FC> = {
   light: LightIcon,
   dark: DarkIcon,
@@ -114,7 +109,7 @@ export default function Settings() {
   const [comparisonModes, setComparisonModes] = useState<ComparisonMode[]>(testParameters.comparisonModes);
   const [shareTooltip, setShareTooltip] = useState<boolean>(false);
   const [shareResult, setShareResult] = useState<{ path: string; method: 'share' | 'copy' } | null>(null);
-  const host = useSyncExternalStore(subscribeToNothing, readHost, readNoHost);
+  const host = useIsMounted() ? window.location.host : '';
   const [syncedParameters, setSyncedParameters] = useState<TestParameters>(testParameters);
 
   if (syncedParameters !== testParameters) {
@@ -387,7 +382,7 @@ export default function Settings() {
                       <span className="tabular-nums whitespace-nowrap">{preset.label}</span>
                     </span>
                     <span className="text-sm font-semibold tabular-nums whitespace-nowrap opacity-70">
-                      {formatExample(preset.example)}
+                      {preset.example}
                     </span>
                   </button>
                 );

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../LanguageContext';
 import { translations } from '../translations';
-import { Operation, allOperations } from '../TestParametersContext';
+import { Operation, allOperations } from '../testParameters';
 import { OperationIcon } from './OperationIcon';
 import { motion } from 'framer-motion';
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Operation } from '../TestParametersContext';
+import { Operation } from '../testParameters';
 
 interface OperationIconProps {
   operation: Operation;

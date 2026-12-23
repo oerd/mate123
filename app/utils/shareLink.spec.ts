@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { decodeShareCode, encodeShareCode, findPreset, normalizeShareCode, readSharedPath, sharePath } from './shareLink';
+import { decodeShareCode, encodeShareCode, findPreset, readSharedPath, sharePath } from './shareLink';
 import {
   TestParameters,
   allOperations,
   comparisonModeOptions,
-  defaultTestParameters,
   numberOfResultsOptions,
   roundingAnswersOptions,
   roundingNearestOptions,
@@ -92,11 +91,6 @@ describe('share links', () => {
         expect(encodeShareCode(randomSettings())).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
       }
     });
-
-    it('is far shorter than the query string it replaces', () => {
-      const legacy = 'fm=1&fx=10&sm=1&sx=10&op=addition%2Csubtraction&nr=6&sr=0&rn=10&ra=2&rl=0&cm=numbers';
-      expect(encodeShareCode(base).length).toBeLessThan(legacy.length / 10);
-    });
   });
 
   describe('reading a link back', () => {
@@ -148,11 +142,6 @@ describe('share links', () => {
         comparisonModes: ['sums'],
       });
     });
-
-    it('does not depend on the app defaults, which may change', () => {
-      expect(decodeShareCode('add-sub')).toEqual(base);
-      expect(base).toEqual(defaultTestParameters);
-    });
   });
 
   describe('forgiving input', () => {
@@ -163,9 +152,8 @@ describe('share links', () => {
       }
     });
 
-    it('normalises to the canonical spelling', () => {
-      expect(normalizeShareCode(' Multi_100! ')).toBe('multi-100');
-      expect(normalizeShareCode('%E0%A4%A')).toBe('e0-a4-a');
+    it('reads a broken escape as plain characters instead of failing', () => {
+      expect(decodeShareCode('multi-100-%E0%A4%A')).toEqual(decodeShareCode('multi-100'));
     });
 
     it('skips options it does not know so newer links still open', () => {

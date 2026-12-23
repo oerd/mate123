@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useLanguage } from './LanguageContext';
-import { useTestParameters, Operation } from './TestParametersContext';
+import { useTestParameters } from './TestParametersContext';
+import { Operation } from './testParameters';
+import { useIsMounted } from './utils/useIsMounted';
 import { translations } from './translations';
 import { SettingsIcon } from './components/SettingsIcon';
 import { FitTitle } from './components/FitTitle';
@@ -20,8 +22,6 @@ const WRONG_SHAKE_MS = 800;
 const SET_SIZE = 10;
 
 const CONFETTI_COLORS = ['#FFDE00', '#38BDF8', '#F472B6', '#4ADE80', '#FB923C'];
-
-const subscribeToNothing = () => () => {};
 
 const fill = (template: string, values: Record<string, number>) =>
   Object.entries(values).reduce((text, [key, value]) => text.replace(`{${key}}`, String(value)), template);
@@ -44,7 +44,7 @@ export default function Home() {
   const [solved, setSolved] = useState<number>(0);
   const [streak, setStreak] = useState<number>(0);
   const [isSetDone, setIsSetDone] = useState<boolean>(false);
-  const isMounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  const isMounted = useIsMounted();
 
   const activeOperation = testParameters.operations.includes(operation)
     ? operation
