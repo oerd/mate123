@@ -84,6 +84,11 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({ checked, onChange, label })
 const settingKeys = Object.keys(defaultTestParameters);
 const fingerprint = (settings: TestParameters) => JSON.stringify(settings, settingKeys);
 
+const toggled = <T,>(selected: T[], item: T): T[] => {
+  if (!selected.includes(item)) return [...selected, item];
+  return selected.length > 1 ? selected.filter((other) => other !== item) : selected;
+};
+
 const themeIcons: Record<ThemeMode, React.FC> = {
   light: LightIcon,
   dark: DarkIcon,
@@ -110,29 +115,16 @@ export default function Settings() {
 
   const updateDraft = (changes: Partial<TestParameters>) => setDraft((current) => ({ ...current, ...changes }));
 
-  const handleOperationToggle = (operation: Operation) => {
-    if (!draft.operations.includes(operation)) {
-      updateDraft({ operations: [...draft.operations, operation] });
-    } else if (draft.operations.length > 1) {
-      updateDraft({ operations: draft.operations.filter(op => op !== operation) });
-    }
-  };
+  const handleOperationToggle = (operation: Operation) =>
+    updateDraft({ operations: toggled(draft.operations, operation) });
 
   const handleRoundingNearestToggle = (nearest: RoundingNearest) => {
-    if (!draft.roundingNearest.includes(nearest)) {
-      updateDraft({ roundingNearest: roundingNearestOptions.filter(n => n === nearest || draft.roundingNearest.includes(n)) });
-    } else if (draft.roundingNearest.length > 1) {
-      updateDraft({ roundingNearest: draft.roundingNearest.filter(n => n !== nearest) });
-    }
+    const selected = toggled(draft.roundingNearest, nearest);
+    updateDraft({ roundingNearest: roundingNearestOptions.filter((option) => selected.includes(option)) });
   };
 
-  const handleComparisonModeToggle = (mode: ComparisonMode) => {
-    if (!draft.comparisonModes.includes(mode)) {
-      updateDraft({ comparisonModes: [...draft.comparisonModes, mode] });
-    } else if (draft.comparisonModes.length > 1) {
-      updateDraft({ comparisonModes: draft.comparisonModes.filter(m => m !== mode) });
-    }
-  };
+  const handleComparisonModeToggle = (mode: ComparisonMode) =>
+    updateDraft({ comparisonModes: toggled(draft.comparisonModes, mode) });
 
   const applyPreset = (preset: Preset) => updateDraft(preset.content);
 
