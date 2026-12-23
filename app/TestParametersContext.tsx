@@ -2,50 +2,25 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
 
-export type Operation = 'addition' | 'subtraction' | 'multiplication' | 'division' | 'rounding' | 'comparison';
-// Define all possible operations
-export const allOperations: Operation[] = ['addition', 'subtraction', 'multiplication', 'division', 'rounding', 'comparison'];
-export function operationLookup(operation: Operation): string {
-  switch (operation) {
-    case 'addition':
-      return '+';
-    case 'subtraction':
-      return '-';
-    case 'multiplication':
-      return '×';
-    case 'division':
-      return '÷';
-    case 'rounding':
-      return '≈';
-    case 'comparison':
-      return '<=>';
-    default:
-      return '+';
-  }
-}
+import { TestParameters, defaultTestParameters } from './testParameters';
 
-export type NumberOfResults = 2 | 3 | 4 | 6 | 8;
-export const numberOfResultsOptions: NumberOfResults[] = [2, 3, 4, 6, 8];
-export type RoundingNearest = 10 | 100 | 1000;
-export const roundingNearestOptions: RoundingNearest[] = [10, 100, 1000];
-export type RoundingAnswers = 2 | 4;
-export const roundingAnswersOptions: RoundingAnswers[] = [2, 4];
-export type ComparisonMode = 'numbers' | 'sums';
-export const comparisonModeOptions: ComparisonMode[] = ['numbers', 'sums'];
-
-export interface TestParameters {
-  firstOperandMin: number;
-  firstOperandMax: number;
-  secondOperandMin: number;
-  secondOperandMax: number;
-  operations: Operation[];
-  numberOfResults: number;
-  sortResults: boolean;
-  roundingNearest: RoundingNearest[];
-  roundingAnswers: RoundingAnswers;
-  roundingNumberLine: boolean;
-  comparisonModes: ComparisonMode[];
-}
+export {
+  allOperations,
+  operationLookup,
+  numberOfResultsOptions,
+  roundingNearestOptions,
+  roundingAnswersOptions,
+  comparisonModeOptions,
+  defaultTestParameters,
+} from './testParameters';
+export type {
+  Operation,
+  NumberOfResults,
+  RoundingNearest,
+  RoundingAnswers,
+  ComparisonMode,
+  TestParameters,
+} from './testParameters';
 
 interface TestParametersContextType {
   testParameters: TestParameters;
@@ -54,59 +29,60 @@ interface TestParametersContextType {
   saveFailed: boolean;
 }
 
-export const defaultTestParameters: TestParameters = {
-  firstOperandMin: 1,
-  firstOperandMax: 10,
-  secondOperandMin: 1,
-  secondOperandMax: 10,
-  operations: ['addition', 'subtraction'],
-  numberOfResults: 6,
-  sortResults: false,
-  roundingNearest: [10],
-  roundingAnswers: 2,
-  roundingNumberLine: false,
-  comparisonModes: ['numbers']
-};
-
 const TestParametersContext = createContext<TestParametersContextType | undefined>(undefined);
 
-// Import the utility functions
 import { deserializeSettings, hasSettingsParams } from './utils/settingsQueryString';
+import { readSharedPath } from './utils/shareLink';
 import { sanitizeParameters } from './utils/mathLogic';
 
-function getInitialTestParameters(): { params: TestParameters; fromUrl: boolean } {
-  if (typeof window === 'undefined') return { params: defaultTestParameters, fromUrl: false };
+type LinkSource = 'path' | 'query' | null;
+
+function readSharedLink(): { params: TestParameters; source: LinkSource } | null {
+  const fromPath = readSharedPath(window.location.pathname);
+  if (fromPath) return { params: fromPath, source: 'path' };
 
   const queryString = window.location.search;
-  if (hasSettingsParams(queryString)) {
-    const querySettings = deserializeSettings(queryString);
-    const merged = sanitizeParameters({ ...defaultTestParameters, ...querySettings });
-    localStorage.setItem('math-practice:testParameters', JSON.stringify(merged));
-    return { params: merged, fromUrl: true };
+  if (!hasSettingsParams(queryString)) return null;
+  return {
+    params: sanitizeParameters({ ...defaultTestParameters, ...deserializeSettings(queryString) }),
+    source: 'query',
+  };
+}
+
+function getInitialTestParameters(): { params: TestParameters; source: LinkSource } {
+  if (typeof window === 'undefined') return { params: defaultTestParameters, source: null };
+
+  const shared = readSharedLink();
+  if (shared) {
+    try {
+      localStorage.setItem('math-practice:testParameters', JSON.stringify(shared.params));
+    } catch {
+      // the link still applies for this visit
+    }
+    return shared;
   }
 
   const savedParams = localStorage.getItem('math-practice:testParameters');
   if (savedParams) {
     try {
-      return { params: sanitizeParameters({ ...defaultTestParameters, ...JSON.parse(savedParams) }), fromUrl: false };
+      return { params: sanitizeParameters({ ...defaultTestParameters, ...JSON.parse(savedParams) }), source: null };
     } catch {
       // ignore corrupt data
     }
   }
-  return { params: defaultTestParameters, fromUrl: false };
+  return { params: defaultTestParameters, source: null };
 }
 
 export function TestParametersProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [initial] = useState(getInitialTestParameters);
   const [testParameters, setTestParametersState] = useState<TestParameters>(initial.params);
-  const [loadedFromUrl, setLoadedFromUrl] = useState<boolean>(initial.fromUrl);
+  const [loadedFromUrl, setLoadedFromUrl] = useState<boolean>(initial.source !== null);
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
 
   useEffect(() => {
-    if (initial.fromUrl) {
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-  }, [initial.fromUrl]);
+    if (initial.source === null) return;
+    window.history.replaceState({}, document.title, initial.source === 'path' ? '/' : window.location.pathname);
+  }, [initial.source]);
 
   const setTestParameters = useCallback((newParams: TestParameters) => {
     setTestParametersState(newParams);

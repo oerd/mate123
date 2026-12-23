@@ -6,12 +6,53 @@ An interactive math practice app for elementary school kids and their teachers, 
 
 - **Four operations**: addition, subtraction, multiplication, division
 - **Clickable answer options** or direct text input
-- **Teacher settings**: configure operand ranges, operations, number of answer options, and sorting
-- **Shareable settings**: teachers can generate a URL to share configurations with students
+- **Teacher settings**: configure operand ranges, a largest result, operations, number of answer options, and sorting
+- **Ready-made sets**: one tap for common exercises such as the times tables or plus and minus up to 100
+- **Shareable settings**: short links such as `/multi-100` that can be read aloud or written on the board
 - **Multi-language support**: English, German, Italian, French, Albanian
 - **Neo-brutalist theme**: Neo Yellow light mode and Cosmic dark mode, with system preference detection
 - **Installable**: add it to your home screen or desktop; works offline after the first visit
 - **Accessible**: screen reader support, keyboard navigation, reduced-motion support
+
+## Share links
+
+The settings travel in the path of the link. Opening a link applies its settings, saves them on that device and leaves the address at `/`.
+
+| Link                   | What it opens                                                              |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `/multi-100`           | a ready-made set                                                           |
+| `/multi-100-n4-sorted` | the same set with four answers, sorted                                     |
+| `/add-sub-1-20-max20`  | hand-made settings: plus and minus, both operands 1–20, results up to 20   |
+
+### Ready-made sets
+
+| Link            | Exercise                                             | Example      |
+| --------------- | ---------------------------------------------------- | ------------ |
+| `/add-sub-50`   | plus and minus, every number stays within 50         | 23 + 19      |
+| `/add-sub-100`  | plus and minus within 100                            | 84 − 27      |
+| `/add-sub-1000` | plus and minus within 1000                           | 365 + 480    |
+| `/multi-100`    | times tables up to 10 × 10                           | 4 × 7        |
+| `/multi-6789`   | the tables of 6, 7, 8 and 9, without ×1 and ×10      | 7 × 8        |
+| `/div-100`      | the times tables backwards                           | 56 ÷ 8       |
+| `/multi-1000`   | one digit times two digits                           | 6 × 34       |
+| `/div-1000`     | three digits divided by one digit, no remainder      | 504 ÷ 8      |
+| `/round-1000`   | three-digit numbers rounded to tens and hundreds     | 347 ≈ 300    |
+| `/compare-1000` | three-digit numbers compared with <, = and >         | 347 < 512    |
+
+The sets live in `app/presets.ts`. Settings that match a set are shared under its name, whether they were picked from the list or entered by hand.
+
+### Hand-made links
+
+Any other settings are written as words joined by hyphens, in this order. Whatever is left out keeps its default.
+
+| Part       | Words                                                                              |
+| ---------- | ---------------------------------------------------------------------------------- |
+| Operations | `add` `sub` `multi` `div` `round` `compare`                                        |
+| Ranges     | nothing (both operands 1–10), `1-20` (both operands), `5-50-3-25` (first, second)  |
+| Exercise   | `max50` largest result · `to10` `to100` `to1000` rounding targets · `nums` `sums`  |
+| Answers    | `n4` number of answers · `r4` four rounding answers · `line` number line · `sorted` |
+
+Links are read generously: capitals, underscores, spaces and a trailing full stop are fine, and options a version does not know are skipped. A link that cannot be read at all gets a not-found page instead of silently starting something else. Links in the old `?fm=1&fx=10…` format still open.
 
 ## Getting Started
 

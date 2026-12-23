@@ -87,6 +87,98 @@ describe('TestParametersContext', () => {
     expect(window.location.search).toBe('');
   });
 
+  it('opens a preset from a short link and tidies the address bar', () => {
+    window.localStorage.setItem('math-practice:testParameters', JSON.stringify({ operations: ['division'], numberOfResults: 3 }));
+    window.history.pushState({}, '', '/multi-100');
+
+    const { result } = renderHook(() => useTestParameters(), {
+      wrapper: TestParametersProvider,
+    });
+
+    expect(result.current.testParameters).toEqual({
+      firstOperandMin: 1,
+      firstOperandMax: 10,
+      secondOperandMin: 1,
+      secondOperandMax: 10,
+      operations: ['multiplication'],
+      resultMax: null,
+      numberOfResults: 6,
+      sortResults: false,
+      roundingNearest: [10],
+      roundingAnswers: 2,
+      roundingNumberLine: false,
+      comparisonModes: ['numbers'],
+    });
+    expect(result.current.loadedFromUrl).toBe(true);
+    expect(window.location.pathname).toBe('/');
+    expect(JSON.parse(window.localStorage.getItem('math-practice:testParameters')!)).toEqual(result.current.testParameters);
+  });
+
+  it('opens hand-made settings from a short link', () => {
+    window.history.pushState({}, '', '/add-sub-1-20-max20-n4-sorted');
+
+    const { result } = renderHook(() => useTestParameters(), {
+      wrapper: TestParametersProvider,
+    });
+
+    expect(result.current.testParameters).toMatchObject({
+      operations: ['addition', 'subtraction'],
+      firstOperandMax: 20,
+      secondOperandMax: 20,
+      resultMax: 20,
+      numberOfResults: 4,
+      sortResults: true,
+    });
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('keeps saved settings and the address when the path is not a link', () => {
+    window.localStorage.setItem('math-practice:testParameters', JSON.stringify({ operations: ['division'], numberOfResults: 3 }));
+    window.history.pushState({}, '', '/settings');
+
+    const { result } = renderHook(() => useTestParameters(), {
+      wrapper: TestParametersProvider,
+    });
+
+    expect(result.current.testParameters.operations).toEqual(['division']);
+    expect(result.current.loadedFromUrl).toBe(false);
+    expect(window.location.pathname).toBe('/settings');
+  });
+
+  it('still opens a link shared in the old query-string format', () => {
+    window.history.pushState({}, '', '/?fm=1&fx=50&sm=1&sx=50&op=addition%2Csubtraction&nr=4&sr=1&rn=10&ra=2&rl=0&cm=numbers');
+
+    const { result } = renderHook(() => useTestParameters(), {
+      wrapper: TestParametersProvider,
+    });
+
+    expect(result.current.testParameters).toMatchObject({
+      operations: ['addition', 'subtraction'],
+      firstOperandMax: 50,
+      secondOperandMax: 50,
+      resultMax: null,
+      numberOfResults: 4,
+      sortResults: true,
+    });
+    expect(result.current.loadedFromUrl).toBe(true);
+    expect(window.location.search).toBe('');
+  });
+
+  it('applies a link even when it cannot be saved', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    window.history.pushState({}, '', '/div-100');
+
+    const { result } = renderHook(() => useTestParameters(), {
+      wrapper: TestParametersProvider,
+    });
+    setItem.mockRestore();
+
+    expect(result.current.testParameters.operations).toEqual(['division']);
+    expect(result.current.testParameters.resultMax).toBe(10);
+  });
+
   it('fills in defaults for settings saved before rounding and comparison existed', () => {
     window.localStorage.setItem('math-practice:testParameters', JSON.stringify({
       firstOperandMin: 2,
@@ -107,6 +199,7 @@ describe('TestParametersContext', () => {
     expect(result.current.testParameters.roundingAnswers).toBe(2);
     expect(result.current.testParameters.roundingNumberLine).toBe(false);
     expect(result.current.testParameters.comparisonModes).toEqual(['numbers']);
+    expect(result.current.testParameters.resultMax).toBeNull();
   });
 
   it('keeps the new parameters and reports saveFailed when localStorage rejects the write', () => {

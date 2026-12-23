@@ -20,8 +20,11 @@ import { OperationToggle } from '../components/OperationToggle';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { useTheme, ThemeMode, themeModes } from '../ThemeContext';
 import { LightIcon, DarkIcon, SystemIcon } from '../components/ThemeIcons';
-import React, { useState, useEffect, useMemo } from 'react';
-import { serializeSettings } from '../utils/settingsQueryString';
+import React, { useState, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { OperationIcon } from '../components/OperationIcon';
+import { OPERAND_LIMIT, defaultTestParameters } from '../testParameters';
+import { Preset, presets, formatExample } from '../presets';
+import { encodeShareCode, findPreset } from '../utils/shareLink';
 
 const actionButtonClass =
   'flex items-center justify-center px-6 py-3 rounded-full border-[3px] border-neo-ink box-shadow-hard font-bold transition-all';
@@ -39,6 +42,12 @@ const statusFill: Record<ActionStatus, string> = {
 
 const chipClass = (active: boolean) =>
   `px-4 py-2 rounded-full border-[3px] border-neo-ink font-bold transition-all ${active
+    ? 'bg-neo-orange text-black box-shadow-hard'
+    : 'bg-neo-surface text-neo-ink hover:bg-neo-surface-muted'
+  }`;
+
+const presetClass = (active: boolean) =>
+  `flex flex-col items-start gap-0.5 px-3 py-2 rounded-2xl border-[3px] border-neo-ink font-bold text-left transition-all ${active
     ? 'bg-neo-orange text-black box-shadow-hard'
     : 'bg-neo-surface text-neo-ink hover:bg-neo-surface-muted'
   }`;
@@ -71,6 +80,13 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({ checked, onChange, label })
   </label>
 );
 
+const settingKeys = Object.keys(defaultTestParameters);
+const fingerprint = (settings: TestParameters) => JSON.stringify(settings, settingKeys);
+
+const subscribeToNothing = () => () => {};
+const readHost = () => window.location.host;
+const readNoHost = () => '';
+
 const themeIcons: Record<ThemeMode, React.FC> = {
   light: LightIcon,
   dark: DarkIcon,
@@ -89,6 +105,7 @@ export default function Settings() {
   const [secondOperandMin, setSecondOperandMin] = useState<number>(testParameters.secondOperandMin);
   const [secondOperandMax, setSecondOperandMax] = useState<number>(testParameters.secondOperandMax);
   const [selectedOperations, setSelectedOperations] = useState<Operation[]>(testParameters.operations);
+  const [resultMax, setResultMax] = useState<number | null>(testParameters.resultMax);
   const [numberOfResults, setNumberOfResults] = useState<number>(testParameters.numberOfResults);
   const [sortResults, setSortResults] = useState<boolean>(testParameters.sortResults);
   const [roundingNearest, setRoundingNearest] = useState<RoundingNearest[]>(testParameters.roundingNearest);
@@ -96,7 +113,8 @@ export default function Settings() {
   const [roundingNumberLine, setRoundingNumberLine] = useState<boolean>(testParameters.roundingNumberLine);
   const [comparisonModes, setComparisonModes] = useState<ComparisonMode[]>(testParameters.comparisonModes);
   const [shareTooltip, setShareTooltip] = useState<boolean>(false);
-  const [shareResult, setShareResult] = useState<{ query: string; method: 'share' | 'copy' } | null>(null);
+  const [shareResult, setShareResult] = useState<{ code: string; method: 'share' | 'copy' } | null>(null);
+  const host = useSyncExternalStore(subscribeToNothing, readHost, readNoHost);
   const [syncedParameters, setSyncedParameters] = useState<TestParameters>(testParameters);
 
   if (syncedParameters !== testParameters) {
@@ -106,6 +124,7 @@ export default function Settings() {
     setSecondOperandMin(testParameters.secondOperandMin);
     setSecondOperandMax(testParameters.secondOperandMax);
     setSelectedOperations(testParameters.operations);
+    setResultMax(testParameters.resultMax);
     setNumberOfResults(testParameters.numberOfResults);
     setSortResults(testParameters.sortResults);
     setRoundingNearest(testParameters.roundingNearest);
@@ -144,30 +163,44 @@ export default function Settings() {
     }
   };
 
+  const applyPreset = (preset: Preset) => {
+    setFirstOperandMin(preset.content.firstOperandMin);
+    setFirstOperandMax(preset.content.firstOperandMax);
+    setSecondOperandMin(preset.content.secondOperandMin);
+    setSecondOperandMax(preset.content.secondOperandMax);
+    setSelectedOperations(preset.content.operations);
+    setResultMax(preset.content.resultMax);
+    setRoundingNearest(preset.content.roundingNearest);
+    setComparisonModes(preset.content.comparisonModes);
+  };
+
   const currentSettings = useMemo<TestParameters>(() => ({
     firstOperandMin: Math.min(firstOperandMin, firstOperandMax),
     firstOperandMax: Math.max(firstOperandMin, firstOperandMax),
     secondOperandMin: Math.min(secondOperandMin, secondOperandMax),
     secondOperandMax: Math.max(secondOperandMin, secondOperandMax),
     operations: selectedOperations,
+    resultMax: resultMax !== null && resultMax >= 1 ? resultMax : null,
     numberOfResults,
     sortResults,
     roundingNearest,
     roundingAnswers,
     roundingNumberLine,
     comparisonModes
-  }), [firstOperandMin, firstOperandMax, secondOperandMin, secondOperandMax, selectedOperations, numberOfResults, sortResults, roundingNearest, roundingAnswers, roundingNumberLine, comparisonModes]);
+  }), [firstOperandMin, firstOperandMax, secondOperandMin, secondOperandMax, selectedOperations, resultMax, numberOfResults, sortResults, roundingNearest, roundingAnswers, roundingNumberLine, comparisonModes]);
 
-  const currentQuery = useMemo(() => serializeSettings(currentSettings), [currentSettings]);
-  const storedQuery = useMemo(() => serializeSettings(testParameters), [testParameters]);
-  const saveStatus: ActionStatus = storedQuery !== currentQuery ? 'idle' : saveFailed ? 'error' : 'success';
-  const shareStatus: ActionStatus = shareResult?.query === currentQuery ? 'success' : 'idle';
+  const currentFingerprint = useMemo(() => fingerprint(currentSettings), [currentSettings]);
+  const storedFingerprint = useMemo(() => fingerprint(testParameters), [testParameters]);
+  const shareCode = useMemo(() => encodeShareCode(currentSettings), [currentSettings]);
+  const activePreset = useMemo(() => findPreset(currentSettings), [currentSettings]);
+  const saveStatus: ActionStatus = storedFingerprint !== currentFingerprint ? 'idle' : saveFailed ? 'error' : 'success';
+  const shareStatus: ActionStatus = shareResult?.code === shareCode ? 'success' : 'idle';
 
   useEffect(() => {
-    if (currentQuery !== storedQuery) setTestParameters(currentSettings);
-  }, [currentQuery, storedQuery, currentSettings, setTestParameters]);
+    if (currentFingerprint !== storedFingerprint) setTestParameters(currentSettings);
+  }, [currentFingerprint, storedFingerprint, currentSettings, setTestParameters]);
 
-  const fallbackCopy = (text: string, query: string) => {
+  const fallbackCopy = (text: string, code: string) => {
     const textarea = document.createElement('textarea');
     textarea.value = text;
     textarea.style.position = 'fixed';
@@ -182,36 +215,36 @@ export default function Settings() {
     }
     document.body.removeChild(textarea);
     if (copied) {
-      setShareResult({ query, method: 'copy' });
+      setShareResult({ code, method: 'copy' });
     } else {
       window.prompt('Copy this URL:', text);
     }
   };
 
-  const copyShareUrl = (shareUrl: string, query: string) => {
+  const copyShareUrl = (shareUrl: string, code: string) => {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(shareUrl)
-        .then(() => setShareResult({ query, method: 'copy' }))
-        .catch(() => fallbackCopy(shareUrl, query));
+        .then(() => setShareResult({ code, method: 'copy' }))
+        .catch(() => fallbackCopy(shareUrl, code));
     } else {
-      fallbackCopy(shareUrl, query);
+      fallbackCopy(shareUrl, code);
     }
   };
 
   const handleShareSettings = () => {
-    const query = currentQuery;
-    const shareUrl = `${window.location.origin}/?${query}`;
+    const code = shareCode;
+    const shareUrl = `${window.location.origin}/${code}`;
     const shareData: ShareData = { title: t.title, url: shareUrl };
 
     if (typeof navigator.share === 'function' && (navigator.canShare?.(shareData) ?? true)) {
       navigator.share(shareData)
-        .then(() => setShareResult({ query, method: 'share' }))
+        .then(() => setShareResult({ code, method: 'share' }))
         .catch((error: unknown) => {
           if (error instanceof DOMException && error.name === 'AbortError') return;
-          copyShareUrl(shareUrl, query);
+          copyShareUrl(shareUrl, code);
         });
     } else {
-      copyShareUrl(shareUrl, query);
+      copyShareUrl(shareUrl, code);
     }
   };
 
@@ -332,6 +365,37 @@ export default function Settings() {
           <h2 className={sectionTitleClass}>{t.teacherSettings}</h2>
 
           <div className="mb-6">
+            <h3 className={groupTitleClass}>{t.presets}</h3>
+
+            <div className="grid grid-cols-2 gap-3" role="group" aria-label={t.presets} data-testid="presets">
+              {presets.map((preset) => {
+                const active = activePreset?.slug === preset.slug;
+                return (
+                  <button
+                    key={preset.slug}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    aria-pressed={active}
+                    aria-label={`${preset.content.operations.map((operation) => t[operation]).join(' + ')}: ${preset.label}`}
+                    data-preset={preset.slug}
+                    className={presetClass(active)}
+                  >
+                    <span className="flex flex-wrap items-center gap-x-1.5 text-lg leading-tight">
+                      {preset.content.operations.map((operation) => (
+                        <OperationIcon key={operation} operation={operation} className="w-5 h-5 shrink-0" />
+                      ))}
+                      <span className="tabular-nums whitespace-nowrap">{preset.label}</span>
+                    </span>
+                    <span className="text-sm font-semibold tabular-nums whitespace-nowrap opacity-70">
+                      {formatExample(preset.example)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mb-6">
             <h3 className={groupTitleClass}>{t.operandSettings}</h3>
 
             <div className="mb-4">
@@ -344,7 +408,7 @@ export default function Settings() {
                     value={firstOperandMin}
                     onChange={(e) => setFirstOperandMin(parseInt(e.target.value) || 0)}
                     min="0"
-                    max="100"
+                    max={OPERAND_LIMIT}
                     className={numberInputClass}
                   />
                 </div>
@@ -355,7 +419,7 @@ export default function Settings() {
                     value={firstOperandMax}
                     onChange={(e) => setFirstOperandMax(parseInt(e.target.value) || 0)}
                     min="0"
-                    max="100"
+                    max={OPERAND_LIMIT}
                     className={numberInputClass}
                   />
                 </div>
@@ -372,7 +436,7 @@ export default function Settings() {
                     value={secondOperandMin}
                     onChange={(e) => setSecondOperandMin(parseInt(e.target.value) || 0)}
                     min="0"
-                    max="100"
+                    max={OPERAND_LIMIT}
                     className={numberInputClass}
                   />
                 </div>
@@ -383,11 +447,25 @@ export default function Settings() {
                     value={secondOperandMax}
                     onChange={(e) => setSecondOperandMax(parseInt(e.target.value) || 0)}
                     min="0"
-                    max="100"
+                    max={OPERAND_LIMIT}
                     className={numberInputClass}
                   />
                 </div>
               </div>
+            </div>
+
+            <div className="mb-4">
+              <label className={fieldLabelClass} htmlFor="result-max">{t.resultMax}</label>
+              <input
+                id="result-max"
+                type="number"
+                inputMode="numeric"
+                value={resultMax ?? ''}
+                onChange={(e) => setResultMax(parseInt(e.target.value) || null)}
+                min="1"
+                placeholder={t.noLimit}
+                className={`${numberInputClass} placeholder:text-neo-ink-muted placeholder:font-semibold`}
+              />
             </div>
           </div>
 
@@ -504,6 +582,14 @@ export default function Settings() {
               />
             </div>
           </div>
+
+          <p className={subLabelClass}>{t.shareLink}</p>
+          <p
+            data-testid="share-link"
+            className="mb-4 px-3 py-2 rounded-xl bg-neo-surface-muted text-neo-ink text-base font-bold border-[3px] border-neo-ink break-all select-all"
+          >
+            {host && `${host}/`}{shareCode}
+          </p>
 
           <div className="relative">
               <button

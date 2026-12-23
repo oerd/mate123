@@ -9,6 +9,7 @@ describe('mathLogic', () => {
     secondOperandMin: 1,
     secondOperandMax: 10,
     operations: ['addition'],
+    resultMax: null,
     numberOfResults: 4,
     sortResults: false,
     roundingNearest: [10],
@@ -331,6 +332,88 @@ describe('mathLogic', () => {
       const problem = generateProblem(baseParams, 'comparison');
       expect(generateOptionsForProblem(problem, { ...baseParams, sortResults: false })).toEqual(comparisonAnswers);
       expect(comparisonAnswers.map(comparisonSymbol)).toEqual(['<', '=', '>']);
+    });
+  });
+
+  describe('largest result', () => {
+    const within = (overrides: Partial<TestParameters>): TestParameters => ({ ...baseParams, ...overrides });
+    const many = (params: TestParameters, operation: Operation, count = 400) =>
+      Array.from({ length: count }, () => generateProblem(params, operation));
+
+    it('keeps sums within the limit while staying inside both operand ranges', () => {
+      const params = within({ firstOperandMax: 50, secondOperandMax: 50, resultMax: 50 });
+      for (const p of many(params, 'addition')) {
+        expect(p.answer).toBeLessThanOrEqual(50);
+        expect(p.num1).toBeGreaterThanOrEqual(1);
+        expect(p.num2).toBeGreaterThanOrEqual(1);
+      }
+    });
+
+    it('still uses the whole number range, not just small numbers', () => {
+      const params = within({ firstOperandMax: 50, secondOperandMax: 50, resultMax: 50 });
+      const problems = many(params, 'addition', 1000);
+      expect(Math.max(...problems.map((p) => p.num1))).toBeGreaterThan(40);
+      expect(Math.max(...problems.map((p) => p.num2))).toBeGreaterThan(40);
+      expect(Math.max(...problems.map((p) => p.answer))).toBeGreaterThan(45);
+    });
+
+    it('keeps products within the limit', () => {
+      const params = within({ firstOperandMax: 20, secondOperandMax: 20, resultMax: 100 });
+      for (const p of many(params, 'multiplication')) {
+        expect(p.answer).toBeLessThanOrEqual(100);
+      }
+    });
+
+    it('keeps quotients within the limit without favouring large divisors', () => {
+      const params = within({ firstOperandMax: 100, resultMax: 10 });
+      const divisors = new Map<number, number>();
+      for (const p of many(params, 'division', 2000)) {
+        expect(p.answer).toBeLessThanOrEqual(10);
+        expect(p.num1).toBeLessThanOrEqual(100);
+        expect(Number.isInteger(p.answer)).toBe(true);
+        divisors.set(p.num2, (divisors.get(p.num2) ?? 0) + 1);
+      }
+      expect(divisors.size).toBe(10);
+      for (const count of divisors.values()) {
+        expect(count).toBeGreaterThan(100);
+        expect(count).toBeLessThan(320);
+      }
+    });
+
+    it('keeps differences within the limit', () => {
+      const params = within({ firstOperandMax: 100, secondOperandMax: 100, resultMax: 10 });
+      for (const p of many(params, 'subtraction')) {
+        expect(p.answer).toBeGreaterThanOrEqual(0);
+        expect(p.answer).toBeLessThanOrEqual(10);
+      }
+    });
+
+    it('holds even when almost no pair of operands fits', () => {
+      const tight = within({ firstOperandMax: 1000, secondOperandMax: 1000, resultMax: 12 });
+      for (const p of many(tight, 'addition', 200)) expect(p.answer).toBeLessThanOrEqual(12);
+      for (const p of many(tight, 'multiplication', 200)) expect(p.answer).toBeLessThanOrEqual(12);
+    });
+
+    it('keeps compared sums within the limit', () => {
+      const params = within({ firstOperandMax: 50, secondOperandMax: 50, resultMax: 50, comparisonModes: ['sums'] });
+      for (const p of many(params, 'comparison')) {
+        expect(p.addends![0] + p.addends![1]).toBeLessThanOrEqual(50);
+      }
+    });
+
+    it('falls back to the plain ranges when the limit cannot be met at all', () => {
+      const impossible = within({ firstOperandMin: 20, firstOperandMax: 30, secondOperandMin: 20, secondOperandMax: 30, resultMax: 5 });
+      for (const operation of ['addition', 'multiplication', 'subtraction', 'division'] as Operation[]) {
+        for (const p of many(impossible, operation, 50)) {
+          expect(Number.isFinite(p.answer)).toBe(true);
+          expect(p.num1).toBeGreaterThanOrEqual(0);
+        }
+      }
+    });
+
+    it('changes nothing when no limit is set', () => {
+      const problems = many(within({ firstOperandMax: 50, secondOperandMax: 50 }), 'addition', 1000);
+      expect(Math.max(...problems.map((p) => p.answer))).toBeGreaterThan(50);
     });
   });
 

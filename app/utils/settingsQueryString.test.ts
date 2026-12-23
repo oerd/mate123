@@ -1,159 +1,75 @@
 import { describe, it, expect } from 'vitest';
-import { serializeSettings, deserializeSettings, hasSettingsParams } from './settingsQueryString';
-import { TestParameters } from '../TestParametersContext';
+import { deserializeSettings, hasSettingsParams } from './settingsQueryString';
 
-describe('settingsQueryString', () => {
-  const defaultSettings: TestParameters = {
-    firstOperandMin: 1,
-    firstOperandMax: 10,
-    secondOperandMin: 1,
-    secondOperandMax: 10,
-    operations: ['addition', 'subtraction'],
-    numberOfResults: 6,
-    sortResults: false,
-    roundingNearest: [10],
-    roundingAnswers: 2,
-    roundingNumberLine: false,
-    comparisonModes: ['numbers'],
-  };
+describe('legacy query-string links', () => {
+  it('still reads a link shared before short links existed', () => {
+    const shared = 'fm=1&fx=10&sm=1&sx=10&op=addition%2Csubtraction&nr=6&sr=0&rn=10&ra=2&rl=0&cm=numbers';
 
-  it('should serialize and deserialize settings correctly', () => {
-    const serialized = serializeSettings(defaultSettings);
-    const deserialized = deserializeSettings(serialized);
-    
-    expect(deserialized).toEqual(defaultSettings);
-  });
-
-  it('should handle partial serialization', () => {
-    const customSettings: TestParameters = {
-      ...defaultSettings,
-      firstOperandMax: 100,
-      operations: ['multiplication'],
-      sortResults: true,
+    expect(deserializeSettings(shared)).toEqual({
+      firstOperandMin: 1,
+      firstOperandMax: 10,
+      secondOperandMin: 1,
+      secondOperandMax: 10,
+      operations: ['addition', 'subtraction'],
+      numberOfResults: 6,
+      sortResults: false,
       roundingNearest: [10],
       roundingAnswers: 2,
       roundingNumberLine: false,
       comparisonModes: ['numbers'],
-    };
-    
-    const serialized = serializeSettings(customSettings);
-    const deserialized = deserializeSettings(serialized);
-    
-    expect(deserialized).toEqual(customSettings);
-  });
-  
-  it('should detect settings params in query string', () => {
-    const serialized = serializeSettings(defaultSettings);
-    expect(hasSettingsParams(serialized)).toBe(true);
-    expect(hasSettingsParams('?foo=bar')).toBe(false);
+    });
   });
 
-  it('should validate operations during deserialization', () => {
-    // Manually create a query string with invalid operation
-    const queryString = 'op=addition,invalid_op,subtraction';
-    const deserialized = deserializeSettings(queryString);
-    
-    expect(deserialized.operations).toEqual(['addition', 'subtraction']);
-  });
+  it('reads every setting an old link can carry', () => {
+    const shared = '?fm=5&fx=50&sm=3&sx=25&op=multiplication,division,rounding,comparison&nr=4&sr=1&rn=10,1000&ra=4&rl=1&cm=numbers,sums';
 
-  it('round-trip: serialize then deserialize produces the same parameters', () => {
-    const fullSettings: TestParameters = {
+    expect(deserializeSettings(shared)).toEqual({
       firstOperandMin: 5,
       firstOperandMax: 50,
       secondOperandMin: 3,
       secondOperandMax: 25,
-      operations: ['addition', 'subtraction', 'multiplication', 'division'],
+      operations: ['multiplication', 'division', 'rounding', 'comparison'],
       numberOfResults: 4,
       sortResults: true,
-      roundingNearest: [10],
-      roundingAnswers: 2,
-      roundingNumberLine: false,
-      comparisonModes: ['numbers'],
-    };
-
-    const result = deserializeSettings(serializeSettings(fullSettings));
-
-    expect(result.firstOperandMin).toBe(fullSettings.firstOperandMin);
-    expect(result.firstOperandMax).toBe(fullSettings.firstOperandMax);
-    expect(result.secondOperandMin).toBe(fullSettings.secondOperandMin);
-    expect(result.secondOperandMax).toBe(fullSettings.secondOperandMax);
-    expect(result.operations).toEqual(fullSettings.operations);
-    expect(result.numberOfResults).toBe(fullSettings.numberOfResults);
-    expect(result.sortResults).toBe(fullSettings.sortResults);
+      roundingNearest: [10, 1000],
+      roundingAnswers: 4,
+      roundingNumberLine: true,
+      comparisonModes: ['numbers', 'sums'],
+    });
   });
 
-  it('round-trip works for all operation combinations', () => {
-    const operationSets: TestParameters['operations'][] = [
-      ['addition'],
-      ['subtraction', 'division'],
-      ['multiplication', 'division'],
-      ['addition', 'subtraction', 'multiplication', 'division'],
-    ];
-
-    for (const ops of operationSets) {
-      const settings: TestParameters = { ...defaultSettings, operations: ops };
-      const result = deserializeSettings(serializeSettings(settings));
-      expect(result.operations).toEqual(ops);
-    }
-  });
-
-  it('handles edge case values', () => {
-    const zeroMinMax: TestParameters = {
-      ...defaultSettings,
+  it('reads the oldest links, which only carried seven parameters', () => {
+    expect(deserializeSettings('fm=0&fx=0&sm=0&sx=0&op=division&nr=8&sr=1')).toEqual({
       firstOperandMin: 0,
       firstOperandMax: 0,
       secondOperandMin: 0,
       secondOperandMax: 0,
-    };
-    const resultZero = deserializeSettings(serializeSettings(zeroMinMax));
-    expect(resultZero.firstOperandMin).toBe(0);
-    expect(resultZero.firstOperandMax).toBe(0);
-    expect(resultZero.secondOperandMin).toBe(0);
-    expect(resultZero.secondOperandMax).toBe(0);
+      operations: ['division'],
+      numberOfResults: 8,
+      sortResults: true,
+    });
+  });
 
-    const minResults: TestParameters = { ...defaultSettings, numberOfResults: 2 };
-    expect(deserializeSettings(serializeSettings(minResults)).numberOfResults).toBe(2);
+  it('only returns the parameters that are present', () => {
+    expect(deserializeSettings('nr=3&op=division')).toEqual({ operations: ['division'], numberOfResults: 3 });
+  });
 
-    const maxResults: TestParameters = { ...defaultSettings, numberOfResults: 8 };
-    expect(deserializeSettings(serializeSettings(maxResults)).numberOfResults).toBe(8);
+  it('drops operations it does not know', () => {
+    expect(deserializeSettings('op=addition,invalid_op,subtraction').operations).toEqual(['addition', 'subtraction']);
+    expect(deserializeSettings('op=foo,bar,baz').operations).toBeUndefined();
+  });
 
+  it('snaps the number of answers to an available option', () => {
+    expect(deserializeSettings('nr=2').numberOfResults).toBe(2);
     expect(deserializeSettings('nr=5').numberOfResults).toBe(6);
     expect(deserializeSettings('nr=7').numberOfResults).toBe(8);
     expect(deserializeSettings('nr=100').numberOfResults).toBe(8);
   });
 
-  it('invalid operations in query string are filtered out', () => {
-    const qs = 'fm=1&fx=10&sm=1&sx=10&op=foo,bar,baz&nr=6&sr=0';
-    const result = deserializeSettings(qs);
-    expect(result.operations).toBeUndefined();
-  });
-
-  it('NaN/Infinity values are handled safely', () => {
-    const qs = 'fm=abc&fx=Infinity&sm=NaN&sx=&nr=xyz&sr=0';
-    const result = deserializeSettings(qs);
-    expect(Number.isFinite(result.firstOperandMin) || result.firstOperandMin === undefined || Number.isNaN(result.firstOperandMin)).toBe(true);
+  it('survives values that are not numbers', () => {
+    const result = deserializeSettings('fm=abc&fx=Infinity&sm=NaN&sx=&nr=xyz&sr=0');
     expect(result.sortResults).toBe(false);
     expect(result.numberOfResults).toBeDefined();
-  });
-
-  it('hasSettingsParams returns false for empty query string', () => {
-    expect(hasSettingsParams('')).toBe(false);
-  });
-
-  it('hasSettingsParams returns false for unrelated query parameters', () => {
-    expect(hasSettingsParams('foo=bar&baz=42&hello=world')).toBe(false);
-  });
-
-  it('round-trips rounding and comparison settings', () => {
-    const custom: TestParameters = {
-      ...defaultSettings,
-      operations: ['rounding', 'comparison'],
-      roundingNearest: [10, 1000],
-      roundingAnswers: 4,
-      roundingNumberLine: true,
-      comparisonModes: ['numbers', 'sums'],
-    };
-    expect(deserializeSettings(serializeSettings(custom))).toEqual(custom);
   });
 
   it('ignores invalid rounding and comparison values', () => {
@@ -163,12 +79,19 @@ describe('settingsQueryString', () => {
     expect(result.comparisonModes).toBeUndefined();
   });
 
-  it('reads a single legacy rounding target', () => {
+  it('reads a single rounding target', () => {
     expect(deserializeSettings('rn=100').roundingNearest).toEqual([100]);
   });
 
-  it('treats the new parameters as settings params', () => {
+  it('recognises a query string that carries settings', () => {
+    expect(hasSettingsParams('?fm=1&fx=10')).toBe(true);
     expect(hasSettingsParams('?rn=10')).toBe(true);
     expect(hasSettingsParams('?cm=sums')).toBe(true);
+  });
+
+  it('leaves unrelated query strings alone', () => {
+    expect(hasSettingsParams('')).toBe(false);
+    expect(hasSettingsParams('?foo=bar')).toBe(false);
+    expect(hasSettingsParams('foo=bar&baz=42&hello=world')).toBe(false);
   });
 });
