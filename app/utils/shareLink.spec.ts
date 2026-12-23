@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { decodeShareCode, encodeShareCode, findPreset, readSharedPath, sharePath } from './shareLink';
 import {
+  OPERAND_LIMIT,
   TestParameters,
   allOperations,
   comparisonModeOptions,
@@ -222,6 +223,21 @@ describe('share links', () => {
     it('ignores rounding and comparison options a preset does not use', () => {
       const multi = { ...base, ...presets.find((preset) => preset.slug === 'multi-100')!.content };
       expect(findPreset({ ...multi, roundingNearest: [1000], comparisonModes: ['sums'] })?.slug).toBe('multi-100');
+    });
+
+    it('reads a range that starts like a preset name as a range', () => {
+      for (const preset of presets) {
+        const start = Number(preset.slug.split('-').pop());
+        if (start > OPERAND_LIMIT) continue;
+        const bothFromStart = { ...base, operations: preset.content.operations, firstOperandMin: start, firstOperandMax: 1000, secondOperandMin: start, secondOperandMax: 1000 };
+        const firstFromStart = { ...bothFromStart, secondOperandMin: 2, secondOperandMax: 9 };
+
+        for (const settings of [bothFromStart, firstFromStart]) {
+          expect(decodeShareCode(encodeShareCode(settings)), encodeShareCode(settings)).toEqual(settings);
+        }
+      }
+      expect(decodeShareCode('multi-100-650')).toMatchObject({ firstOperandMin: 100, firstOperandMax: 650, secondOperandMin: 100, secondOperandMax: 650 });
+      expect(decodeShareCode('add-sub-50-80-n4')).toMatchObject({ firstOperandMin: 50, firstOperandMax: 80, resultMax: null, numberOfResults: 4 });
     });
 
     it('lets an option override part of a preset', () => {

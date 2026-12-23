@@ -111,10 +111,13 @@ interface LinkStart {
   options: string[];
 }
 
+const isNumber = (token: string | undefined) => token !== undefined && /^\d+$/.test(token);
+
 function readPreset(tokens: string[]): LinkStart | null {
   for (let length = Math.min(tokens.length, longestSlug); length > 0; length--) {
     const preset = presetsBySlug.get(tokens.slice(0, length).join('-'));
-    if (preset) return { params: presetParameters(preset), options: tokens.slice(length) };
+    // A number right after the name means it was the start of a range instead: multi-100-650 is 100 to 650, not multi-100.
+    if (preset && !isNumber(tokens[length])) return { params: presetParameters(preset), options: tokens.slice(length) };
   }
   return null;
 }
@@ -130,7 +133,7 @@ function readOperationsAndRanges(tokens: string[]): LinkStart | null {
   if (operations.length === 0) return null;
 
   const numbers: number[] = [];
-  for (; index < tokens.length && /^\d+$/.test(tokens[index]); index++) {
+  for (; isNumber(tokens[index]); index++) {
     numbers.push(Number(tokens[index]));
   }
   if (numbers.length !== 0 && numbers.length !== 2 && numbers.length !== 4) return null;
