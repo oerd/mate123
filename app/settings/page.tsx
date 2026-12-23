@@ -12,12 +12,12 @@ import {
   roundingAnswersOptions,
   ComparisonMode,
   comparisonModeOptions,
-  OPERAND_LIMIT,
   defaultTestParameters,
 } from '../testParameters';
 import { translations } from '../translations';
 import Link from 'next/link';
 import { OperationToggle } from '../components/OperationToggle';
+import { OperandField } from '../components/OperandField';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { useTheme, ThemeMode, themeModes } from '../ThemeContext';
 import { LightIcon, DarkIcon, SystemIcon } from '../components/ThemeIcons';
@@ -88,6 +88,8 @@ const toggled = <T,>(selected: T[], item: T): T[] => {
   if (!selected.includes(item)) return [...selected, item];
   return selected.length > 1 ? selected.filter((other) => other !== item) : selected;
 };
+
+const operandRanges = ['first', 'second'] as const;
 
 const themeIcons: Record<ThemeMode, React.FC> = {
   light: LightIcon,
@@ -348,61 +350,27 @@ export default function Settings() {
           <div className="mb-6">
             <h3 className={groupTitleClass}>{t.operandSettings}</h3>
 
-            <div className="mb-4">
-              <label className={fieldLabelClass}>{t.firstOperandRange}</label>
-              <div className="flex gap-4">
-                <div className="flex-1">
-                  <label className={subLabelClass}>{t.min}</label>
-                  <input
-                    type="number"
-                    value={draft.firstOperandMin}
-                    onChange={(e) => updateDraft({ firstOperandMin: parseInt(e.target.value) || 0 })}
-                    min="0"
-                    max={OPERAND_LIMIT}
-                    className={numberInputClass}
+            {operandRanges.map((operand) => (
+              <div key={operand} className="mb-4" role="group" aria-labelledby={`${operand}-operand-range`}>
+                <span id={`${operand}-operand-range`} className={fieldLabelClass}>{t[`${operand}OperandRange`]}</span>
+                <div className="flex gap-4">
+                  <OperandField
+                    label={t.min}
+                    value={draft[`${operand}OperandMin`]}
+                    onChange={(value) => updateDraft({ [`${operand}OperandMin`]: value })}
+                    labelClassName={subLabelClass}
+                    inputClassName={numberInputClass}
                   />
-                </div>
-                <div className="flex-1">
-                  <label className={subLabelClass}>{t.max}</label>
-                  <input
-                    type="number"
-                    value={draft.firstOperandMax}
-                    onChange={(e) => updateDraft({ firstOperandMax: parseInt(e.target.value) || 0 })}
-                    min="0"
-                    max={OPERAND_LIMIT}
-                    className={numberInputClass}
+                  <OperandField
+                    label={t.max}
+                    value={draft[`${operand}OperandMax`]}
+                    onChange={(value) => updateDraft({ [`${operand}OperandMax`]: value })}
+                    labelClassName={subLabelClass}
+                    inputClassName={numberInputClass}
                   />
                 </div>
               </div>
-            </div>
-
-            <div className="mb-4">
-              <label className={fieldLabelClass}>{t.secondOperandRange}</label>
-              <div className="flex gap-4">
-                <div className="flex-1">
-                  <label className={subLabelClass}>{t.min}</label>
-                  <input
-                    type="number"
-                    value={draft.secondOperandMin}
-                    onChange={(e) => updateDraft({ secondOperandMin: parseInt(e.target.value) || 0 })}
-                    min="0"
-                    max={OPERAND_LIMIT}
-                    className={numberInputClass}
-                  />
-                </div>
-                <div className="flex-1">
-                  <label className={subLabelClass}>{t.max}</label>
-                  <input
-                    type="number"
-                    value={draft.secondOperandMax}
-                    onChange={(e) => updateDraft({ secondOperandMax: parseInt(e.target.value) || 0 })}
-                    min="0"
-                    max={OPERAND_LIMIT}
-                    className={numberInputClass}
-                  />
-                </div>
-              </div>
-            </div>
+            ))}
 
             <div className="mb-4">
               <label className={fieldLabelClass} htmlFor="result-max">{t.resultMax}</label>

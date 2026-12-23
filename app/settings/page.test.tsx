@@ -406,6 +406,72 @@ describe('Settings Page', () => {
     });
   });
 
+  describe('operand fields', () => {
+    const stored = () => JSON.parse(window.localStorage.getItem('math-practice:testParameters')!);
+    const operandField = (range: string, label: string) =>
+      within(screen.getByRole('group', { name: range })).getByLabelText(label) as HTMLInputElement;
+
+    it('keeps an emptied field empty while the last number stays saved and shared', () => {
+      render(<Settings />, { wrapper: Wrapper });
+      const max = operandField('First Operand', 'Max');
+      fireEvent.change(max, { target: { value: '20' } });
+      const link = screen.getByTestId('share-link').textContent;
+
+      fireEvent.change(max, { target: { value: '' } });
+
+      expect(max.value).toBe('');
+      expect(stored().firstOperandMax).toBe(20);
+      expect(screen.getByTestId('share-link').textContent).toBe(link);
+
+      fireEvent.change(max, { target: { value: '5' } });
+      expect(max.value).toBe('5');
+      expect(stored().firstOperandMax).toBe(5);
+    });
+
+    it('saves a zero typed on purpose', () => {
+      render(<Settings />, { wrapper: Wrapper });
+      const min = operandField('Second Operand', 'Min');
+
+      fireEvent.change(min, { target: { value: '' } });
+      fireEvent.change(min, { target: { value: '0' } });
+
+      expect(min.value).toBe('0');
+      expect(stored().secondOperandMin).toBe(0);
+    });
+
+    it('shows the saved number again in a field left empty', () => {
+      render(<Settings />, { wrapper: Wrapper });
+      const min = operandField('First Operand', 'Min');
+
+      fireEvent.change(min, { target: { value: '' } });
+      fireEvent.blur(min);
+
+      expect(min.value).toBe('1');
+    });
+
+    it('fills an empty field when a ready-made set is applied', () => {
+      render(<Settings />, { wrapper: Wrapper });
+      const max = operandField('First Operand', 'Max');
+
+      fireEvent.change(max, { target: { value: '' } });
+      fireEvent.click(document.querySelector('[data-preset="add-sub-50"]')!);
+
+      expect(max.value).toBe(String(stored().firstOperandMax));
+      expect(max.value).not.toBe('');
+    });
+
+    it('still orders a minimum typed above the maximum', () => {
+      render(<Settings />, { wrapper: Wrapper });
+      const min = operandField('First Operand', 'Min');
+      const max = operandField('First Operand', 'Max');
+
+      fireEvent.change(min, { target: { value: '30' } });
+
+      expect(min.value).toBe('10');
+      expect(max.value).toBe('30');
+    });
+  });
+
   describe('largest result', () => {
     it('is empty by default and saves a limit', () => {
       render(<Settings />, { wrapper: Wrapper });
