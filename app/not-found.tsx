@@ -1,5 +1,5 @@
-import { UnknownLink } from './components/UnknownLink';
+import { NotFoundCard } from './components/NotFoundCard';
 
 export default function NotFound() {
-  return <UnknownLink />;
+  return <NotFoundCard reason="pageNotFound" />;
 }

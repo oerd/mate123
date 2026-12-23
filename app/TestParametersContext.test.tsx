@@ -89,7 +89,7 @@ describe('TestParametersContext', () => {
 
   it('opens a preset from a short link and tidies the address bar', () => {
     window.localStorage.setItem('math-practice:testParameters', JSON.stringify({ operations: ['division'], numberOfResults: 3 }));
-    window.history.pushState({}, '', '/multi-100');
+    window.history.pushState({}, '', '/s/multi-100');
 
     const { result } = renderHook(() => useTestParameters(), {
       wrapper: TestParametersProvider,
@@ -115,7 +115,7 @@ describe('TestParametersContext', () => {
   });
 
   it('opens hand-made settings from a short link', () => {
-    window.history.pushState({}, '', '/add-sub-1-20-max20-n4-sorted');
+    window.history.pushState({}, '', '/s/add-sub-1-20-max20-n4-sorted');
 
     const { result } = renderHook(() => useTestParameters(), {
       wrapper: TestParametersProvider,
@@ -132,18 +132,21 @@ describe('TestParametersContext', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it('keeps saved settings and the address when the path is not a link', () => {
-    window.localStorage.setItem('math-practice:testParameters', JSON.stringify({ operations: ['division'], numberOfResults: 3 }));
-    window.history.pushState({}, '', '/settings');
+  it.each(['/settings', '/multi-100', '/s/multi-100/step-2', '/u/multi-100'])(
+    'keeps saved settings and the address at %s, which is not a share link',
+    (path) => {
+      window.localStorage.setItem('math-practice:testParameters', JSON.stringify({ operations: ['division'], numberOfResults: 3 }));
+      window.history.pushState({}, '', path);
 
-    const { result } = renderHook(() => useTestParameters(), {
-      wrapper: TestParametersProvider,
-    });
+      const { result } = renderHook(() => useTestParameters(), {
+        wrapper: TestParametersProvider,
+      });
 
-    expect(result.current.testParameters.operations).toEqual(['division']);
-    expect(result.current.loadedFromUrl).toBe(false);
-    expect(window.location.pathname).toBe('/settings');
-  });
+      expect(result.current.testParameters.operations).toEqual(['division']);
+      expect(result.current.loadedFromUrl).toBe(false);
+      expect(window.location.pathname).toBe(path);
+    }
+  );
 
   it('still opens a link shared in the old query-string format', () => {
     window.history.pushState({}, '', '/?fm=1&fx=50&sm=1&sx=50&op=addition%2Csubtraction&nr=4&sr=1&rn=10&ra=2&rl=0&cm=numbers');
@@ -168,7 +171,7 @@ describe('TestParametersContext', () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('QuotaExceededError');
     });
-    window.history.pushState({}, '', '/div-100');
+    window.history.pushState({}, '', '/s/div-100');
 
     const { result } = renderHook(() => useTestParameters(), {
       wrapper: TestParametersProvider,

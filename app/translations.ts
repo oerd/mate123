@@ -69,6 +69,7 @@ interface Translations {
   noLimit: string;
   shareLink: string;
   unknownLink: string;
+  pageNotFound: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -140,7 +141,8 @@ export const translations: Record<Language, Translations> = {
     resultMax: 'Largest result',
     noLimit: 'No limit',
     shareLink: 'Link to these settings',
-    unknownLink: 'This link doesn’t match any exercise set'
+    unknownLink: 'This link doesn’t match any exercise set',
+    pageNotFound: 'Page not found'
   },
   de: {
     title: 'Mathe-Übung',
@@ -210,7 +212,8 @@ export const translations: Record<Language, Translations> = {
     resultMax: 'Größtes Ergebnis',
     noLimit: 'Unbegrenzt',
     shareLink: 'Link zu diesen Einstellungen',
-    unknownLink: 'Zu diesem Link gibt es keine Übung'
+    unknownLink: 'Zu diesem Link gibt es keine Übung',
+    pageNotFound: 'Seite nicht gefunden'
   },
   it: {
     title: 'Esercizi di Matematica',
@@ -280,7 +283,8 @@ export const translations: Record<Language, Translations> = {
     resultMax: 'Risultato massimo',
     noLimit: 'Nessun limite',
     shareLink: 'Link a queste impostazioni',
-    unknownLink: 'Questo link non corrisponde a nessun esercizio'
+    unknownLink: 'Questo link non corrisponde a nessun esercizio',
+    pageNotFound: 'Pagina non trovata'
   },
   fr: {
     title: 'Exercices de Mathématiques',
@@ -350,7 +354,8 @@ export const translations: Record<Language, Translations> = {
     resultMax: 'Résultat maximal',
     noLimit: 'Aucune limite',
     shareLink: 'Lien vers ces paramètres',
-    unknownLink: 'Ce lien ne correspond à aucun exercice'
+    unknownLink: 'Ce lien ne correspond à aucun exercice',
+    pageNotFound: 'Page introuvable'
   },
   sq: {
     title: 'Praktikë Matematike',
@@ -420,7 +425,8 @@ export const translations: Record<Language, Translations> = {
     resultMax: 'Rezultati më i madh',
     noLimit: 'Pa kufi',
     shareLink: 'Lidhja për këto cilësime',
-    unknownLink: 'Kjo lidhje nuk përputhet me asnjë ushtrim'
+    unknownLink: 'Kjo lidhje nuk përputhet me asnjë ushtrim',
+    pageNotFound: 'Faqja nuk u gjet'
   }
 };
 

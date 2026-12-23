@@ -8,7 +8,7 @@
 - **Dev server:** `npm run dev`
 
 ## Architecture
-Next.js 16 (App Router) + React 19 + Tailwind 3. Entirely client-rendered (`'use client'`). No backend, no database, no auth. State lives in React contexts (`ThemeContext`, `LanguageContext`, `TestParametersContext`) persisted to localStorage (keys prefixed `math-practice:`). Settings shareable via short path links (`/multi-100`, `/add-sub-1-20-max20`): presets in `app/presets.ts`, link format in `app/utils/shareLink.ts`. The only server code is `app/[share]/page.tsx`, which answers 404 for links it cannot read; old `?fm=…` query links are still read by `app/utils/settingsQueryString.ts`. Unit tests: Vitest + React Testing Library. E2E: Playwright.
+Next.js 16 (App Router) + React 19 + Tailwind 3. Entirely client-rendered (`'use client'`). No backend, no database, no auth. State lives in React contexts (`ThemeContext`, `LanguageContext`, `TestParametersContext`) persisted to localStorage (keys prefixed `math-practice:`). Settings shareable via short path links under `/s/` (`/s/multi-100`, `/s/add-sub-1-20-max20`): presets in `app/presets.ts`, link format in `app/utils/shareLink.ts`. New kinds of pages get their own top-level segment, never a catch-all at the root. The only server code is `app/s/[share]/page.tsx`, which answers 404 for links it cannot read; old `?fm=…` query links are still read by `app/utils/settingsQueryString.ts`. Unit tests: Vitest + React Testing Library. E2E: Playwright.
 
 ## Code Style
 - TypeScript strict mode, no `any`, no `@ts-expect-error`

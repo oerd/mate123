@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Share links', () => {
   test('a preset link starts the right practice and leaves a clean address', async ({ page }) => {
-    await page.goto('/multi-100');
+    await page.goto('/s/multi-100');
 
     const problem = page.locator('.math-problem-container');
     await expect(problem).toContainText('×');
@@ -18,7 +18,7 @@ test.describe('Share links', () => {
   });
 
   test('a link written by hand works, however it was typed', async ({ page }) => {
-    await page.goto('/Add_Sub-1-20-MAX20-n4.');
+    await page.goto('/s/Add_Sub-1-20-MAX20-n4.');
 
     await expect(page.locator('.math-problem-container')).toContainText(/[+-]/);
     await expect(page).toHaveURL('/');
@@ -26,16 +26,16 @@ test.describe('Share links', () => {
   });
 
   test('the settings page shows the preset a link selected and offers the same link back', async ({ page }) => {
-    await page.goto('/div-100');
+    await page.goto('/s/div-100');
     await expect(page).toHaveURL('/');
     await page.getByRole('link').first().click();
     await expect(page).toHaveURL('/settings');
 
     await expect(page.locator('[data-preset="div-100"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('share-link')).toHaveText('localhost:3000/div-100');
+    await expect(page.getByTestId('share-link')).toHaveText('localhost:3000/s/div-100');
 
     await page.locator('[data-preset="add-sub-50"]').click();
-    await expect(page.getByTestId('share-link')).toHaveText('localhost:3000/add-sub-50');
+    await expect(page.getByTestId('share-link')).toHaveText('localhost:3000/s/add-sub-50');
 
     await page.getByTestId('settings-close').getByRole('link').click();
     await expect(page).toHaveURL('/');
@@ -51,13 +51,26 @@ test.describe('Share links', () => {
   });
 
   test('a mistyped link says so instead of silently practising something else', async ({ page }) => {
-    const response = await page.goto('/multi-10');
+    const response = await page.goto('/s/multi-10');
 
     expect(response?.status()).toBe(404);
-    await expect(page.getByTestId('unknown-link')).toBeVisible();
-    await page.getByTestId('unknown-link').getByRole('link').click();
+    await expect(page.getByTestId('not-found')).toHaveAttribute('data-reason', 'unknownLink');
+    await page.getByTestId('not-found').getByRole('link').click();
     await expect(page).toHaveURL('/');
     await expect(page.locator('.math-problem-container')).toBeVisible();
+  });
+
+  test('the root of the site is not a link namespace', async ({ page }) => {
+    await page.goto('/s/div-100');
+    await expect(page.locator('.math-problem-container')).toContainText('÷');
+
+    const response = await page.goto('/multi-100');
+
+    expect(response?.status()).toBe(404);
+    await expect(page.getByTestId('not-found')).toHaveAttribute('data-reason', 'pageNotFound');
+    await page.getByTestId('not-found').getByRole('link').click();
+    await expect(page).toHaveURL('/');
+    await expect(page.locator('.math-problem-container')).toContainText('÷');
   });
 
   test('preset chips fit a small phone', async ({ page }) => {

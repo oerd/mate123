@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { decodeShareCode, encodeShareCode, findPreset, normalizeShareCode, readSharedPath } from './shareLink';
+import { decodeShareCode, encodeShareCode, findPreset, normalizeShareCode, readSharedPath, sharePath } from './shareLink';
 import {
   TestParameters,
   allOperations,
@@ -242,14 +242,33 @@ describe('share links', () => {
   });
 
   describe('paths', () => {
-    it('reads a link from a single path segment', () => {
-      expect(readSharedPath('/multi-100')?.operations).toEqual(['multiplication']);
-      expect(readSharedPath('/multi-100/')?.operations).toEqual(['multiplication']);
-      expect(readSharedPath('/add-sub-1-20')?.firstOperandMax).toBe(20);
+    it('puts every link under /s/', () => {
+      expect(sharePath(base)).toBe('/s/add-sub');
+      expect(sharePath({ ...base, ...presets[0].content })).toBe(`/s/${presets[0].slug}`);
     });
 
-    it('leaves the app pages and nested paths alone', () => {
-      for (const path of ['/', '', '/settings', '/add/sub', '/icons/icon-192.png', '/manifest.webmanifest', '/sw.js']) {
+    it('reads back the path it writes', () => {
+      for (let i = 0; i < 100; i++) {
+        const settings = randomSettings();
+        expect(readSharedPath(sharePath(settings))).toEqual(settings);
+      }
+    });
+
+    it('reads a link from the segment after /s/', () => {
+      expect(readSharedPath('/s/multi-100')?.operations).toEqual(['multiplication']);
+      expect(readSharedPath('/s/multi-100/')?.operations).toEqual(['multiplication']);
+      expect(readSharedPath('/s/add-sub-1-20')?.firstOperandMax).toBe(20);
+      expect(readSharedPath('/s/Multi_100.')?.operations).toEqual(['multiplication']);
+    });
+
+    it('keeps the root of the site free for other pages', () => {
+      for (const path of ['/multi-100', '/add-sub-1-20', '/add-sub', '/multi']) {
+        expect(readSharedPath(path), path).toBeNull();
+      }
+    });
+
+    it('leaves the app pages and anything deeper alone', () => {
+      for (const path of ['/', '', '/s', '/s/', '/settings', '/s/multi-100/extra', '/s/add/sub', '/u/multi-100', '/sx/multi-100', '/icons/icon-192.png', '/sw.js']) {
         expect(readSharedPath(path), path).toBeNull();
       }
     });

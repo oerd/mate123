@@ -24,7 +24,7 @@ import React, { useState, useEffect, useMemo, useSyncExternalStore } from 'react
 import { OperationIcon } from '../components/OperationIcon';
 import { OPERAND_LIMIT, defaultTestParameters } from '../testParameters';
 import { Preset, presets, formatExample } from '../presets';
-import { encodeShareCode, findPreset } from '../utils/shareLink';
+import { findPreset, sharePath } from '../utils/shareLink';
 
 const actionButtonClass =
   'flex items-center justify-center px-6 py-3 rounded-full border-[3px] border-neo-ink box-shadow-hard font-bold transition-all';
@@ -113,7 +113,7 @@ export default function Settings() {
   const [roundingNumberLine, setRoundingNumberLine] = useState<boolean>(testParameters.roundingNumberLine);
   const [comparisonModes, setComparisonModes] = useState<ComparisonMode[]>(testParameters.comparisonModes);
   const [shareTooltip, setShareTooltip] = useState<boolean>(false);
-  const [shareResult, setShareResult] = useState<{ code: string; method: 'share' | 'copy' } | null>(null);
+  const [shareResult, setShareResult] = useState<{ path: string; method: 'share' | 'copy' } | null>(null);
   const host = useSyncExternalStore(subscribeToNothing, readHost, readNoHost);
   const [syncedParameters, setSyncedParameters] = useState<TestParameters>(testParameters);
 
@@ -191,16 +191,16 @@ export default function Settings() {
 
   const currentFingerprint = useMemo(() => fingerprint(currentSettings), [currentSettings]);
   const storedFingerprint = useMemo(() => fingerprint(testParameters), [testParameters]);
-  const shareCode = useMemo(() => encodeShareCode(currentSettings), [currentSettings]);
+  const sharedPath = useMemo(() => sharePath(currentSettings), [currentSettings]);
   const activePreset = useMemo(() => findPreset(currentSettings), [currentSettings]);
   const saveStatus: ActionStatus = storedFingerprint !== currentFingerprint ? 'idle' : saveFailed ? 'error' : 'success';
-  const shareStatus: ActionStatus = shareResult?.code === shareCode ? 'success' : 'idle';
+  const shareStatus: ActionStatus = shareResult?.path === sharedPath ? 'success' : 'idle';
 
   useEffect(() => {
     if (currentFingerprint !== storedFingerprint) setTestParameters(currentSettings);
   }, [currentFingerprint, storedFingerprint, currentSettings, setTestParameters]);
 
-  const fallbackCopy = (text: string, code: string) => {
+  const fallbackCopy = (text: string, path: string) => {
     const textarea = document.createElement('textarea');
     textarea.value = text;
     textarea.style.position = 'fixed';
@@ -215,36 +215,36 @@ export default function Settings() {
     }
     document.body.removeChild(textarea);
     if (copied) {
-      setShareResult({ code, method: 'copy' });
+      setShareResult({ path, method: 'copy' });
     } else {
       window.prompt('Copy this URL:', text);
     }
   };
 
-  const copyShareUrl = (shareUrl: string, code: string) => {
+  const copyShareUrl = (shareUrl: string, path: string) => {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(shareUrl)
-        .then(() => setShareResult({ code, method: 'copy' }))
-        .catch(() => fallbackCopy(shareUrl, code));
+        .then(() => setShareResult({ path, method: 'copy' }))
+        .catch(() => fallbackCopy(shareUrl, path));
     } else {
-      fallbackCopy(shareUrl, code);
+      fallbackCopy(shareUrl, path);
     }
   };
 
   const handleShareSettings = () => {
-    const code = shareCode;
-    const shareUrl = `${window.location.origin}/${code}`;
+    const path = sharedPath;
+    const shareUrl = `${window.location.origin}${path}`;
     const shareData: ShareData = { title: t.title, url: shareUrl };
 
     if (typeof navigator.share === 'function' && (navigator.canShare?.(shareData) ?? true)) {
       navigator.share(shareData)
-        .then(() => setShareResult({ code, method: 'share' }))
+        .then(() => setShareResult({ path, method: 'share' }))
         .catch((error: unknown) => {
           if (error instanceof DOMException && error.name === 'AbortError') return;
-          copyShareUrl(shareUrl, code);
+          copyShareUrl(shareUrl, path);
         });
     } else {
-      copyShareUrl(shareUrl, code);
+      copyShareUrl(shareUrl, path);
     }
   };
 
@@ -588,7 +588,7 @@ export default function Settings() {
             data-testid="share-link"
             className="mb-4 px-3 py-2 rounded-xl bg-neo-surface-muted text-neo-ink text-base font-bold border-[3px] border-neo-ink break-all select-all"
           >
-            {host && `${host}/`}{shareCode}
+            {host}{sharedPath}
           </p>
 
           <div className="relative">
