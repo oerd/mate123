@@ -39,7 +39,7 @@ The settings travel in the path of the link, always under `/s/`, which keeps eve
 | `/s/round-1000`   | three-digit numbers rounded to tens and hundreds     | 347 ≈ 300    |
 | `/s/compare-1000` | three-digit numbers compared with <, = and >         | 347 < 512    |
 
-The sets live in `app/presets.ts`. Settings that match a set are shared under its name, whether they were picked from the list or entered by hand.
+The sets live in `app/presets.ts`. Settings that match a set are shared under its name, whether they were picked from the list or entered by hand. A set name can be followed by answer options (`/s/multi-100-n4`); followed by another number it is a range instead (`/s/multi-100-650` multiplies numbers from 100 to 650).
 
 ### Hand-made links
 
