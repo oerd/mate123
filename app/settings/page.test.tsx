@@ -453,7 +453,7 @@ describe('Settings Page', () => {
       expect(`${window.location.origin}/s/multi-6789`).toContain(screen.getByTestId('share-link').textContent!);
     });
 
-    it('never puts query parameters in a shared link', async () => {
+    it('shares hand-made settings as plain words', async () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
       render(<Settings />, { wrapper: Wrapper });
@@ -462,10 +462,7 @@ describe('Settings Page', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sums' }));
       fireEvent.click(screen.getByText('Share Settings').closest('button')!);
 
-      await waitFor(() => expect(writeText).toHaveBeenCalled());
-      const url = writeText.mock.calls[0][0] as string;
-      expect(url).toBe(`${window.location.origin}/s/add-sub-compare-nums-sums`);
-      expect(url).not.toMatch(/[?&=%]/);
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/s/add-sub-compare-nums-sums`));
     });
   });
 

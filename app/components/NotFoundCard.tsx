@@ -1,23 +1,20 @@
 'use client';
 
-import React, { useSyncExternalStore } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useLanguage } from '../LanguageContext';
 import { translations } from '../translations';
 import { Mascot } from './Mascot';
-
-export type NotFoundReason = 'pageNotFound' | 'unknownLink';
+import { useIsMounted } from '../utils/useIsMounted';
 
 interface NotFoundCardProps {
-  reason: NotFoundReason;
+  reason: 'pageNotFound' | 'unknownLink';
 }
-
-const subscribeToNothing = () => () => {};
 
 export const NotFoundCard: React.FC<NotFoundCardProps> = ({ reason }) => {
   const { language } = useLanguage();
   const t = translations[language];
-  const isMounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  const isMounted = useIsMounted();
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center p-4 sm:p-6 md:p-8 bg-neo-ground">

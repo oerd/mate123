@@ -1,5 +1,5 @@
 import React from 'react';
-import { operationLookup, Operation } from '../TestParametersContext';
+import { operationLookup, Operation } from '../testParameters';
 import { translations } from '../translations';
 import { motion } from 'framer-motion';
 import { Mascot } from './Mascot';

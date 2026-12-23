@@ -352,14 +352,13 @@ function drawWithinCap(
     getRandomInt(params.secondOperandMin, params.secondOperandMax),
   ];
   const cap = params.resultMax;
-  let pair = draw();
-  if (cap === null) return pair;
+  if (cap === null) return draw();
   // Redrawing keeps every allowed pair equally likely; the construction only steps in when the cap is too tight for that.
-  for (let attempt = 0; combine(pair[0], pair[1]) > cap && attempt < RESULT_CAP_ATTEMPTS; attempt++) {
-    pair = draw();
+  for (let attempt = 0; attempt < RESULT_CAP_ATTEMPTS; attempt++) {
+    const pair = draw();
+    if (combine(...pair) <= cap) return pair;
   }
-  if (combine(pair[0], pair[1]) <= cap) return pair;
-  return construct(cap) ?? pair;
+  return construct(cap) ?? draw();
 }
 
 function drawAddends(params: TestParameters): OperandPair {

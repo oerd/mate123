@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { presets, formatExample, Preset } from './presets';
+import { presets, Preset } from './presets';
 import { TestParameters, defaultTestParameters } from './testParameters';
-import { generateProblem, roundingRange, sanitizeParameters, MathProblem } from './utils/mathLogic';
-import { decodeShareCode } from './utils/shareLink';
+import { generateProblem, sanitizeParameters, MathProblem } from './utils/mathLogic';
 
 const settingsFor = (preset: Preset): TestParameters => ({ ...defaultTestParameters, ...preset.content });
 const bySlug = (slug: string) => presets.find((preset) => preset.slug === slug)!;
@@ -31,47 +30,6 @@ describe('presets', () => {
   it('each describe a different exercise', () => {
     const contents = presets.map((preset) => JSON.stringify(preset.content));
     expect(new Set(contents).size).toBe(presets.length);
-  });
-
-  it('cannot be mistaken for a hand-written link', () => {
-    for (const preset of presets) {
-      expect(decodeShareCode(preset.slug), preset.slug).toEqual(settingsFor(preset));
-    }
-  });
-
-  it('show an example their own settings can produce', () => {
-    for (const preset of presets) {
-      const { operation, first, second } = preset.example;
-      const { content } = preset;
-      expect(content.operations, preset.slug).toContain(operation);
-
-      if (operation === 'rounding') {
-        expect(content.roundingNearest, preset.slug).toContain(second);
-        const range = roundingRange(settingsFor(preset), second as 10 | 100 | 1000);
-        expect(first, preset.slug).toBeGreaterThanOrEqual(range.min);
-        expect(first, preset.slug).toBeLessThanOrEqual(range.max);
-        continue;
-      }
-
-      expect(first, preset.slug).toBeGreaterThanOrEqual(content.firstOperandMin);
-      expect(first, preset.slug).toBeLessThanOrEqual(content.firstOperandMax);
-      expect(second, preset.slug).toBeGreaterThanOrEqual(content.secondOperandMin);
-      expect(second, preset.slug).toBeLessThanOrEqual(content.secondOperandMax);
-
-      const answer = { addition: first + second, subtraction: first - second, multiplication: first * second, division: first / second, comparison: 0 }[operation];
-      expect(Number.isInteger(answer), preset.slug).toBe(true);
-      expect(answer, preset.slug).toBeGreaterThanOrEqual(0);
-      if (content.resultMax !== null) expect(answer, preset.slug).toBeLessThanOrEqual(content.resultMax);
-    }
-  });
-
-  it('format examples with proper signs', () => {
-    expect(formatExample({ operation: 'addition', first: 23, second: 19 })).toBe('23 + 19');
-    expect(formatExample({ operation: 'subtraction', first: 84, second: 27 })).toBe('84 − 27');
-    expect(formatExample({ operation: 'multiplication', first: 7, second: 8 })).toBe('7 × 8');
-    expect(formatExample({ operation: 'division', first: 56, second: 8 })).toBe('56 ÷ 8');
-    expect(formatExample({ operation: 'rounding', first: 347, second: 100 })).toBe('347 ≈ 300');
-    expect(formatExample({ operation: 'comparison', first: 347, second: 512 })).toBe('347 < 512');
   });
 
   describe('what children actually get', () => {

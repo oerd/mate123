@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { sanitizeParameters } from './mathLogic';
-import { TestParameters } from '../TestParametersContext';
+import { TestParameters } from '../testParameters';
 
 describe('sanitizeParameters', () => {
   const validParams: TestParameters = {
