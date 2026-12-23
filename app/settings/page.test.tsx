@@ -247,7 +247,7 @@ describe('Settings Page', () => {
     fireEvent.click(share);
     await waitFor(() => expect(share.getAttribute('data-status')).toBe('success'));
     expect(share.className).toContain('bg-neo-green');
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/add-sub`);
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/s/add-sub`);
 
     fireEvent.click(screen.getByLabelText('Randomize answer options'));
     expect(share.getAttribute('data-status')).toBe('idle');
@@ -265,7 +265,7 @@ describe('Settings Page', () => {
     fireEvent.click(button);
 
     await waitFor(() => expect(button.getAttribute('data-status')).toBe('success'));
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}/add-sub` }));
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}/s/add-sub` }));
     expect(writeText).not.toHaveBeenCalled();
     expect(button.textContent).toContain('Shared!');
     Reflect.deleteProperty(navigator, 'share');
@@ -298,7 +298,7 @@ describe('Settings Page', () => {
     fireEvent.click(button);
 
     await waitFor(() => expect(button.getAttribute('data-status')).toBe('success'));
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/add-sub`);
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/s/add-sub`);
     expect(button.textContent).toContain('Copied!');
     Reflect.deleteProperty(navigator, 'share');
   });
@@ -338,7 +338,7 @@ describe('Settings Page', () => {
         resultMax: 50,
       });
       expect((screen.getByLabelText('Largest result') as HTMLInputElement).value).toBe('50');
-      expect(shareLink()).toBe(`${window.location.host}/add-sub-50`);
+      expect(shareLink()).toBe(`${window.location.host}/s/add-sub-50`);
     });
 
     it('switches between presets, including ones with their own rounding targets', () => {
@@ -363,7 +363,7 @@ describe('Settings Page', () => {
 
       expect(stored()).toMatchObject({ operations: ['multiplication'], numberOfResults: 4, sortResults: true });
       expect(preset('multi-100').getAttribute('aria-pressed')).toBe('true');
-      expect(shareLink()).toBe(`${window.location.host}/multi-100-n4-sorted`);
+      expect(shareLink()).toBe(`${window.location.host}/s/multi-100-n4-sorted`);
     });
 
     it('lights up a preset when the same options are chosen by hand', () => {
@@ -375,7 +375,7 @@ describe('Settings Page', () => {
       fireEvent.click(screen.getByTitle('Subtraction'));
 
       expect(preset('multi-100').getAttribute('aria-pressed')).toBe('true');
-      expect(shareLink()).toBe(`${window.location.host}/multi-100`);
+      expect(shareLink()).toBe(`${window.location.host}/s/multi-100`);
     });
 
     it('drops the preset name as soon as the exercise itself is changed', () => {
@@ -385,11 +385,11 @@ describe('Settings Page', () => {
       fireEvent.change(screen.getByLabelText('Largest result'), { target: { value: '40' } });
 
       expect(preset('add-sub-50').getAttribute('aria-pressed')).toBe('false');
-      expect(shareLink()).toBe(`${window.location.host}/add-sub-1-50-max40`);
+      expect(shareLink()).toBe(`${window.location.host}/s/add-sub-1-50-max40`);
     });
 
     it('shows the preset that a shared link selected', () => {
-      window.history.pushState({}, '', '/div-100');
+      window.history.pushState({}, '', '/s/div-100');
       render(<Settings />, { wrapper: Wrapper });
 
       expect(preset('div-100').getAttribute('aria-pressed')).toBe('true');
@@ -408,7 +408,7 @@ describe('Settings Page', () => {
       fireEvent.change(input, { target: { value: '20' } });
 
       expect(JSON.parse(window.localStorage.getItem('math-practice:testParameters')!).resultMax).toBe(20);
-      expect(screen.getByTestId('share-link').textContent).toBe(`${window.location.host}/add-sub-max20`);
+      expect(screen.getByTestId('share-link').textContent).toBe(`${window.location.host}/s/add-sub-max20`);
     });
 
     it('removes the limit when the field is cleared or set to zero', () => {
@@ -421,7 +421,7 @@ describe('Settings Page', () => {
 
       fireEvent.change(input, { target: { value: '0' } });
       expect(input.value).toBe('');
-      expect(screen.getByTestId('share-link').textContent).toBe(`${window.location.host}/add-sub`);
+      expect(screen.getByTestId('share-link').textContent).toBe(`${window.location.host}/s/add-sub`);
     });
   });
 
@@ -430,15 +430,15 @@ describe('Settings Page', () => {
       render(<Settings />, { wrapper: Wrapper });
 
       const link = screen.getByTestId('share-link');
-      expect(link.textContent).toBe(`${window.location.host}/add-sub`);
+      expect(link.textContent).toBe(`${window.location.host}/s/add-sub`);
 
       fireEvent.click(screen.getByTitle('Division'));
-      expect(link.textContent).toBe(`${window.location.host}/add-sub-div`);
+      expect(link.textContent).toBe(`${window.location.host}/s/add-sub-div`);
 
       fireEvent.click(screen.getByTitle('Rounding'));
       fireEvent.click(screen.getByRole('button', { name: '100' }));
       fireEvent.click(screen.getByLabelText('Show the number line'));
-      expect(link.textContent).toBe(`${window.location.host}/add-sub-div-round-to10-to100-line`);
+      expect(link.textContent).toBe(`${window.location.host}/s/add-sub-div-round-to10-to100-line`);
     });
 
     it('shares the link that is shown', async () => {
@@ -449,8 +449,8 @@ describe('Settings Page', () => {
       fireEvent.click(screen.getByTestId('presets').querySelector('[data-preset="multi-6789"]')!);
       fireEvent.click(screen.getByText('Share Settings').closest('button')!);
 
-      await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/multi-6789`));
-      expect(`${window.location.origin}/multi-6789`).toContain(screen.getByTestId('share-link').textContent!);
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/s/multi-6789`));
+      expect(`${window.location.origin}/s/multi-6789`).toContain(screen.getByTestId('share-link').textContent!);
     });
 
     it('never puts query parameters in a shared link', async () => {
@@ -464,7 +464,7 @@ describe('Settings Page', () => {
 
       await waitFor(() => expect(writeText).toHaveBeenCalled());
       const url = writeText.mock.calls[0][0] as string;
-      expect(url).toBe(`${window.location.origin}/add-sub-compare-nums-sums`);
+      expect(url).toBe(`${window.location.origin}/s/add-sub-compare-nums-sums`);
       expect(url).not.toMatch(/[?&=%]/);
     });
   });

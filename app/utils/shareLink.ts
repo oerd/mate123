@@ -170,7 +170,12 @@ export function decodeShareCode(raw: string): TestParameters | null {
   return sanitizeParameters(params);
 }
 
+export const SHARE_PATH = '/s/';
+
+export const sharePath = (params: TestParameters) => `${SHARE_PATH}${encodeShareCode(params)}`;
+
 export function readSharedPath(pathname: string): TestParameters | null {
-  const [, segment] = /^\/([^/]+)\/?$/.exec(pathname) ?? [];
-  return segment ? decodeShareCode(segment) : null;
+  if (!pathname.startsWith(SHARE_PATH)) return null;
+  const [segment, ...deeper] = pathname.slice(SHARE_PATH.length).split('/');
+  return deeper.some(Boolean) ? null : decodeShareCode(segment);
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import SharedLink from './page';
-import Home from '../page';
+import Home from '../../page';
 
 const open = (share: string) => SharedLink({ params: Promise.resolve({ share }) });
 
